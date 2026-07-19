@@ -1,0 +1,2223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RUBAN ROUGE — R&gt;&lt;R</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600&display=swap');
+
+  :root {
+    --red: #DC2626;
+    --red-dark: #991B1B;
+    --red-glow: rgba(220,38,38,0.35);
+    --black: #0F172A;
+    --dark: #1E293B;
+    --dark2: #263148;
+    --gray: #334155;
+    --gray2: #475569;
+    --light: #94A3B8;
+    --white: #F1F5F9;
+    --gold: #F59E0B;
+    --green: #22C55E;
+    --blue: #3B82F6;
+    --purple: #A855F7;
+    --sidebar-w: 240px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--black);
+    color: var(--white);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--dark); }
+  ::-webkit-scrollbar-thumb { background: var(--red); border-radius: 2px; }
+
+  /* ─── SIDEBAR ─── */
+  #sidebar {
+    position: fixed; top: 0; left: 0; width: var(--sidebar-w);
+    height: 100vh; background: var(--dark);
+    border-right: 1px solid rgba(220,38,38,0.2);
+    display: flex; flex-direction: column; z-index: 100;
+    transition: transform .3s;
+  }
+
+  .sidebar-logo {
+    padding: 20px 16px 16px;
+    border-bottom: 1px solid rgba(220,38,38,0.15);
+  }
+
+  .logo-emblem {
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .logo-icon {
+    width: 42px; height: 42px; flex-shrink: 0;
+  }
+
+  .logo-text {
+    display: flex; flex-direction: column; line-height: 1;
+  }
+
+  .logo-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px; font-weight: 900;
+    color: var(--red); letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .logo-sub {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px; font-weight: 700;
+    color: var(--white); letter-spacing: 1px;
+  }
+
+  .logo-tag {
+    font-size: 9px; color: var(--light);
+    letter-spacing: 1px; margin-top: 3px;
+    text-transform: uppercase;
+  }
+
+  .sidebar-user {
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(220,38,38,0.1);
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .user-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--red); display: flex; align-items: center;
+    justify-content: center; font-family: 'Orbitron', sans-serif;
+    font-size: 13px; font-weight: 700; flex-shrink: 0;
+    border: 2px solid var(--red-dark);
+  }
+
+  .user-info { overflow: hidden; }
+  .user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-role {
+    font-size: 10px; color: var(--red);
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+  }
+
+  nav { flex: 1; padding: 10px 8px; overflow-y: auto; }
+
+  .nav-section-label {
+    font-size: 9px; color: var(--gray2);
+    letter-spacing: 2px; text-transform: uppercase;
+    padding: 12px 10px 6px; font-weight: 600;
+  }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: 6px;
+    cursor: pointer; transition: all .2s;
+    font-size: 13px; font-weight: 500;
+    color: var(--light); margin-bottom: 1px;
+    position: relative;
+  }
+
+  .nav-item:hover { background: rgba(220,38,38,0.1); color: var(--white); }
+
+  .nav-item.active {
+    background: rgba(220,38,38,0.15);
+    color: var(--white);
+    border-left: 3px solid var(--red);
+    padding-left: 9px;
+  }
+
+  .nav-item.active .nav-icon { color: var(--red); }
+
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+
+  .nav-badge {
+    margin-left: auto; background: var(--red);
+    color: #fff; font-size: 10px; font-weight: 700;
+    padding: 2px 6px; border-radius: 10px;
+  }
+
+  .sidebar-footer {
+    padding: 12px 8px;
+    border-top: 1px solid rgba(220,38,38,0.1);
+  }
+
+  /* ─── MAIN ─── */
+  #main {
+    margin-left: var(--sidebar-w);
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+  }
+
+  /* ─── TOPBAR ─── */
+  #topbar {
+    height: 60px;
+    background: var(--dark);
+    border-bottom: 1px solid rgba(220,38,38,0.15);
+    display: flex; align-items: center;
+    padding: 0 24px; gap: 16px;
+    position: sticky; top: 0; z-index: 50;
+  }
+
+  .topbar-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 20px; font-weight: 700;
+    flex: 1;
+  }
+
+  .topbar-search {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--black); border: 1px solid var(--gray);
+    border-radius: 8px; padding: 6px 12px; width: 220px;
+    transition: border-color .2s;
+  }
+
+  .topbar-search:focus-within { border-color: var(--red); }
+
+  .topbar-search input {
+    background: transparent; border: none; outline: none;
+    color: var(--white); font-size: 13px; width: 100%;
+  }
+
+  .topbar-search input::placeholder { color: var(--gray2); }
+
+  .notif-btn {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: var(--black); border: 1px solid var(--gray);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all .2s; position: relative;
+    font-size: 16px;
+  }
+
+  .notif-btn:hover { border-color: var(--red); color: var(--red); }
+
+  .mobile-menu-btn {
+    display: none; width: 36px; height: 36px; border-radius: 8px;
+    background: var(--black); border: 1px solid var(--gray); color: var(--white);
+    align-items: center; justify-content: center; cursor: pointer; font-size: 19px;
+  }
+
+  #sidebar-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,.72);
+    z-index: 90; opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+
+  .notif-dot {
+    position: absolute; top: 6px; right: 6px;
+    width: 8px; height: 8px; background: var(--red);
+    border-radius: 50%; border: 2px solid var(--dark);
+  }
+
+  /* ─── CONTENT ─── */
+  #content { flex: 1; padding: 24px; }
+
+  /* ─── CARDS ─── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px; margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--dark);
+    border: 1px solid rgba(220,38,38,0.12);
+    border-radius: 12px; padding: 20px;
+    position: relative; overflow: hidden;
+    transition: transform .2s, border-color .2s;
+  }
+
+  .stat-card:hover { transform: translateY(-2px); border-color: rgba(220,38,38,0.3); }
+
+  .stat-card::before {
+    content: ''; position: absolute;
+    top: 0; left: 0; right: 0; height: 3px;
+    background: var(--accent, var(--red));
+  }
+
+  .stat-card-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--accent-bg, rgba(220,38,38,0.15));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; margin-bottom: 14px;
+  }
+
+  .stat-card-label {
+    font-size: 11px; color: var(--light);
+    text-transform: uppercase; letter-spacing: 1px;
+    font-weight: 600; margin-bottom: 6px;
+  }
+
+  .stat-card-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 28px; font-weight: 700;
+    line-height: 1;
+  }
+
+  .stat-card-delta {
+    font-size: 11px; margin-top: 6px;
+    display: flex; align-items: center; gap: 4px;
+  }
+
+  .delta-up { color: var(--green); }
+  .delta-down { color: var(--red); }
+
+  /* ─── GRID 2-COL ─── */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px; margin-bottom: 24px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px; margin-bottom: 24px;
+  }
+
+  .panel {
+    background: var(--dark);
+    border: 1px solid rgba(220,38,38,0.12);
+    border-radius: 12px; padding: 20px;
+  }
+
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .panel-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px; font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .panel-title-icon { color: var(--red); }
+
+  .panel-action {
+    font-size: 12px; color: var(--red);
+    cursor: pointer; font-weight: 500;
+    padding: 4px 10px; border: 1px solid var(--red);
+    border-radius: 6px; transition: all .2s;
+    background: transparent;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .panel-action:hover { background: var(--red); color: #fff; }
+
+  /* ─── TABLE ─── */
+  table { width: 100%; border-collapse: collapse; }
+
+  th {
+    text-align: left; padding: 8px 12px;
+    font-size: 10px; color: var(--light);
+    text-transform: uppercase; letter-spacing: 1px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-weight: 600;
+  }
+
+  td {
+    padding: 10px 12px; font-size: 13px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    vertical-align: middle;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  tr:hover td { background: rgba(220,38,38,0.04); }
+
+  /* ─── BADGES ─── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 4px;
+    font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+
+  .badge-red { background: rgba(220,38,38,0.2); color: #F87171; border: 1px solid rgba(220,38,38,0.3); }
+  .badge-green { background: rgba(34,197,94,0.15); color: #4ADE80; border: 1px solid rgba(34,197,94,0.25); }
+  .badge-gold { background: rgba(245,158,11,0.15); color: #FCD34D; border: 1px solid rgba(245,158,11,0.25); }
+  .badge-blue { background: rgba(59,130,246,0.15); color: #60A5FA; border: 1px solid rgba(59,130,246,0.25); }
+  .badge-purple { background: rgba(168,85,247,0.15); color: #C084FC; border: 1px solid rgba(168,85,247,0.25); }
+  .badge-gray { background: rgba(100,116,139,0.2); color: var(--light); border: 1px solid rgba(100,116,139,0.3); }
+
+  /* ─── PLAYER AVATAR ─── */
+  .player-cell { display: flex; align-items: center; gap: 10px; }
+
+  .player-avatar {
+    width: 34px; height: 34px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 700;
+    flex-shrink: 0; border: 1px solid rgba(220,38,38,0.3);
+  }
+
+  .player-pseudo { font-weight: 600; font-size: 13px; }
+  .player-uid { font-size: 10px; color: var(--gray2); font-family: 'Rajdhani', sans-serif; }
+
+  /* ─── RANKING ─── */
+  .rank-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+
+  .rank-item:last-child { border-bottom: none; }
+
+  .rank-num {
+    font-family: 'Orbitron', sans-serif; font-size: 13px;
+    font-weight: 700; width: 24px; text-align: center;
+    flex-shrink: 0;
+  }
+
+  .rank-1 { color: var(--gold); }
+  .rank-2 { color: var(--light); }
+  .rank-3 { color: #CD7F32; }
+
+  .rank-bar-wrap { flex: 1; }
+  .rank-bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .rank-bar { height: 4px; background: var(--dark2); border-radius: 2px; overflow: hidden; }
+  .rank-bar-fill { height: 100%; background: var(--red); border-radius: 2px; transition: width 1s; }
+
+  /* ─── EVENTS ─── */
+  .event-item {
+    display: flex; gap: 12px; padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    align-items: flex-start;
+  }
+
+  .event-item:last-child { border-bottom: none; }
+
+  .event-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    flex-shrink: 0; margin-top: 5px;
+  }
+
+  .event-info { flex: 1; }
+  .event-name { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .event-meta { font-size: 11px; color: var(--light); display: flex; gap: 10px; }
+
+  .event-time {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 11px; color: var(--gray2);
+    white-space: nowrap;
+  }
+
+  /* ─── PRESENCE ─── */
+  .presence-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+  }
+
+  .presence-card {
+    background: var(--dark2); border-radius: 10px; padding: 14px;
+    border: 1px solid rgba(255,255,255,0.05);
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer; transition: all .2s;
+  }
+
+  .presence-card:hover { border-color: rgba(220,38,38,0.3); }
+
+  .presence-status { font-size: 10px; font-weight: 700; margin-top: 3px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .status-present { color: var(--green); }
+  .status-absent { color: var(--red); }
+  .status-late { color: var(--gold); }
+  .status-unknown { color: var(--gray2); }
+
+  .presence-select {
+    margin-left: auto; flex-shrink: 0;
+    background: var(--dark); border: 1px solid var(--gray);
+    color: var(--white); border-radius: 6px;
+    padding: 4px 8px; font-size: 11px; cursor: pointer;
+    font-family: 'Inter', sans-serif;
+  }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 8px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    border: none; transition: all .2s; font-family: 'Inter', sans-serif;
+  }
+
+  .btn-primary { background: var(--red); color: #fff; }
+  .btn-primary:hover { background: var(--red-dark); transform: translateY(-1px); box-shadow: 0 4px 16px var(--red-glow); }
+  .btn-outline { background: transparent; color: var(--light); border: 1px solid var(--gray); }
+  .btn-outline:hover { border-color: var(--red); color: var(--white); }
+  .btn-sm { padding: 5px 10px; font-size: 11px; }
+
+  /* ─── FORM ─── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+
+  .form-label { font-size: 11px; color: var(--light); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .form-input {
+    background: var(--black); border: 1px solid var(--gray);
+    border-radius: 8px; padding: 9px 12px;
+    color: var(--white); font-size: 13px; font-family: 'Inter', sans-serif;
+    transition: border-color .2s; outline: none;
+  }
+
+  .form-input:focus { border-color: var(--red); }
+
+  .form-input option { background: var(--dark); }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75); backdrop-filter: blur(4px);
+    z-index: 200; display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--dark); border: 1px solid rgba(220,38,38,0.25);
+    border-radius: 16px; padding: 24px; width: 560px; max-width: 95vw;
+    max-height: 90vh; overflow-y: auto;
+    transform: scale(.95); transition: transform .2s;
+  }
+
+  .modal-overlay.open .modal { transform: scale(1); }
+
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .modal-title {
+    font-family: 'Rajdhani', sans-serif; font-size: 20px; font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .modal-close {
+    width: 30px; height: 30px; border-radius: 6px;
+    background: var(--dark2); border: none; color: var(--light);
+    cursor: pointer; font-size: 16px; display: flex;
+    align-items: center; justify-content: center;
+    transition: all .2s;
+  }
+
+  .modal-close:hover { background: var(--red); color: #fff; }
+
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+
+  /* ─── NOTIF PANEL ─── */
+  .notif-panel {
+    position: absolute; top: 48px; right: 0; width: 320px;
+    background: var(--dark); border: 1px solid rgba(220,38,38,0.2);
+    border-radius: 12px; padding: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    z-index: 200; opacity: 0; pointer-events: none;
+    transition: opacity .2s; transform: translateY(-8px);
+  }
+
+  .notif-panel.open { opacity: 1; pointer-events: all; transform: translateY(0); }
+
+  .notif-item {
+    display: flex; gap: 10px; padding: 10px;
+    border-radius: 8px; transition: background .15s; cursor: pointer;
+  }
+
+  .notif-item:hover { background: rgba(220,38,38,0.08); }
+
+  .notif-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+
+  .notif-text { font-size: 12px; line-height: 1.4; }
+  .notif-time { font-size: 10px; color: var(--gray2); margin-top: 2px; }
+
+  /* ─── CALENDAR ─── */
+  .cal-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+
+  .cal-header { text-align: center; font-size: 10px; font-weight: 700; color: var(--gray2); text-transform: uppercase; padding: 6px 0; }
+
+  .cal-day {
+    aspect-ratio: 1; border-radius: 8px; display: flex;
+    flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: 6px 4px; cursor: pointer; transition: background .15s;
+    font-size: 12px; position: relative;
+  }
+
+  .cal-day:hover { background: var(--dark2); }
+  .cal-day.today { background: rgba(220,38,38,0.15); font-weight: 700; color: var(--red); }
+  .cal-day.has-event::after {
+    content: ''; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--red); position: absolute; bottom: 5px;
+  }
+  .cal-day.other-month { color: var(--gray); }
+
+  /* ─── EVOLUTION CHART ─── */
+  .evo-wrap { position: relative; height: 200px; }
+
+  /* ─── TABS ─── */
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--dark2); border-radius: 10px; padding: 4px; width: fit-content; }
+
+  .tab {
+    padding: 7px 16px; border-radius: 7px; font-size: 13px;
+    font-weight: 500; cursor: pointer; transition: all .2s;
+    color: var(--light); background: transparent; border: none;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .tab.active { background: var(--red); color: #fff; }
+
+  /* ─── PROGRESS ─── */
+  .progress-wrap { margin-bottom: 12px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+  .progress-bar { height: 6px; background: var(--dark2); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width 1s; }
+
+  /* ─── SCORE STARS ─── */
+  .stars { color: var(--gold); font-size: 12px; letter-spacing: 1px; }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 900px) {
+    :root { --sidebar-w: 0px; }
+    #sidebar { transform: translateX(-240px); }
+    #sidebar.open { transform: translateX(0); --sidebar-w: 240px; }
+    #sidebar-overlay { display: block; }
+    #sidebar-overlay.open { opacity: 1; pointer-events: auto; }
+    .mobile-menu-btn { display: flex; }
+    #main { margin-left: 0; }
+    #topbar { padding: 0 12px; }
+    .topbar-search { display: none; }
+    .grid-2, .grid-3, .form-grid { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 520px) {
+    #content { padding: 14px; }
+    .stat-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ─── GLOW EFFECT ─── */
+  .glow { box-shadow: 0 0 20px var(--red-glow); }
+
+  /* ─── DIVIDER ─── */
+  .divider { height: 1px; background: rgba(255,255,255,0.05); margin: 16px 0; }
+
+  /* ─── EMPTY STATE ─── */
+  .empty { text-align: center; padding: 40px; color: var(--gray2); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-text { font-size: 14px; }
+
+  /* ─── TOASTS ─── */
+  #toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 500; display: flex; flex-direction: column; gap: 8px; }
+
+  .toast {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--dark2); border: 1px solid rgba(220,38,38,0.2);
+    border-radius: 10px; padding: 12px 16px; font-size: 13px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    animation: toastIn .3s ease; max-width: 300px;
+  }
+
+  @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+
+  .toast-icon { font-size: 16px; flex-shrink: 0; }
+
+  /* ─── HERO RED LINE ─── */
+  .red-line { color: var(--red); }
+
+  /* ─── LOADING ─── */
+  .spinner { width: 20px; height: 20px; border: 2px solid rgba(220,38,38,0.2); border-top-color: var(--red); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── KD INDICATOR ─── */
+
+  /* ─── PAGE HIDDEN ─── */
+  .page { display: none; }
+  .page.active { display: block; animation: fadeIn .2s; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .auth-screen{position:fixed;inset:0;z-index:1000;background:radial-gradient(circle at 15% 20%,rgba(220,38,38,.2),transparent 35%),#0F172A;display:grid;grid-template-columns:minmax(300px,1fr) minmax(340px,430px);align-items:center;gap:50px;padding:clamp(24px,6vw,90px);overflow:auto}.auth-screen.hidden{display:none}.public-welcome{max-width:700px}.public-kicker{font:700 12px 'Orbitron';color:var(--red);letter-spacing:4px}.public-title{font:900 clamp(48px,8vw,100px)/.95 'Orbitron';margin:18px 0;color:#fff}.public-tag{color:var(--red)}.public-copy{font-size:15px;color:var(--light);max-width:560px;line-height:1.7}.public-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}.public-pill{background:rgba(30,41,59,.8);border:1px solid rgba(148,163,184,.15);border-radius:999px;padding:8px 12px;font-size:11px}.auth-card{width:min(430px,100%);background:#1E293B;border:1px solid rgba(220,38,38,.3);border-radius:18px;padding:32px;box-shadow:0 30px 80px rgba(0,0,0,.45)}.auth-brand{font-family:'Orbitron',sans-serif;color:var(--red);font-size:24px;font-weight:900}.auth-tabs{display:flex;gap:6px;background:#0F172A;padding:5px;border-radius:9px;margin:24px 0}.auth-tab{flex:1;border:0;background:transparent;color:var(--light);padding:9px;border-radius:6px;cursor:pointer}.auth-tab.active{background:var(--red);color:#fff}.auth-form{display:none;flex-direction:column;gap:14px}.auth-form.active{display:flex}.auth-error{color:#FCA5A5;font-size:12px;min-height:16px}.role-select{background:var(--dark2);color:var(--white);border:1px solid var(--gray);border-radius:6px;padding:7px}@media(max-width:850px){.auth-screen{grid-template-columns:1fr;gap:28px;padding:28px}.public-title{font-size:46px}.auth-card{justify-self:center}}
+  .hero-event{background:linear-gradient(135deg,rgba(220,38,38,.18),rgba(30,41,59,.8));border:1px solid rgba(220,38,38,.3);border-radius:14px;padding:22px}.personal-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0}.personal-stat{background:var(--dark);border:1px solid rgba(148,163,184,.12);border-radius:12px;padding:17px}.personal-value{font-family:'Orbitron',sans-serif;font-size:28px;color:var(--red);font-weight:800;margin-top:8px}.history-row,.warning-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid rgba(148,163,184,.1)}.history-row:last-child,.warning-row:last-child{border:0}.warning-final{border-left:3px solid #DC2626;padding-left:12px}.warning-warning{border-left:3px solid #F59E0B;padding-left:12px}.warning-reminder{border-left:3px solid #3B82F6;padding-left:12px}@media(max-width:1000px){.personal-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:700px){.personal-grid{grid-template-columns:1fr}.auth-card{padding:22px}}
+  .welcome-hero{position:relative;overflow:hidden;background:linear-gradient(120deg,#1E293B 0%,#1E293B 55%,rgba(220,38,38,.22));border:1px solid rgba(220,38,38,.25);border-radius:18px;padding:34px;margin-bottom:18px}.welcome-hero:after{content:'R>>R';position:absolute;right:28px;top:50%;transform:translateY(-50%);font:900 clamp(42px,8vw,100px) 'Orbitron';color:rgba(220,38,38,.1)}.welcome-title{font:700 clamp(28px,4vw,44px) 'Rajdhani';position:relative;z-index:1}.welcome-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.welcome-action{background:var(--dark);border:1px solid rgba(148,163,184,.14);border-radius:13px;padding:18px;color:var(--white);cursor:pointer;text-align:left;transition:.2s}.welcome-action:hover{transform:translateY(-2px);border-color:var(--red);background:var(--dark2)}.welcome-action-icon{font-size:23px;margin-bottom:12px}.welcome-action-title{font:700 16px 'Rajdhani'}.welcome-action-sub{font-size:10px;color:var(--light);margin-top:4px}@media(max-width:1000px){.welcome-actions{grid-template-columns:repeat(2,1fr)}}@media(max-width:600px){.welcome-actions{grid-template-columns:1fr}.welcome-hero{padding:24px}.welcome-hero:after{display:none}}
+</style>
+</head>
+<body>
+
+<section class="auth-screen" id="auth-screen"><div class="public-welcome"><div class="public-kicker">CALL OF DUTY: MOBILE · CLAN OFFICIEL</div><h1 class="public-title">RUBAN<br><span class="public-tag">ROUGE</span></h1><p class="public-copy">Bienvenue sur le quartier général de <strong>R&gt;&lt;R</strong>. Suis ta progression, tes kills, ta présence et les prochains SCRIM, TOURNOI et matchs de LIGUE.</p><div class="public-pills"><span class="public-pill">⚔️ SCRIM</span><span class="public-pill">🏆 TOURNOI</span><span class="public-pill">🛡️ LIGUE</span><span class="public-pill">Tag · R&gt;&lt;R</span></div></div><div class="auth-card">
+  <div class="auth-brand">R&gt;&lt;R ACCESS</div><div style="color:var(--light);font-size:13px">Connexion membre ou demande d’adhésion</div>
+  <div class="auth-tabs"><button class="auth-tab active" onclick="showAuth('login')">Connexion</button><button class="auth-tab" onclick="showAuth('register')">Demande d’accès</button></div>
+  <form class="auth-form active" id="login-form" onsubmit="login(event)"><div class="form-group"><label class="form-label">Identifiant</label><input class="form-input" id="login-username" autocomplete="username" required></div><div class="form-group"><label class="form-label">Mot de passe</label><input class="form-input" id="login-password" type="password" autocomplete="current-password" required></div><div class="auth-error" id="login-error"></div><button class="btn btn-primary" type="submit">Se connecter →</button></form>
+  <form class="auth-form" id="register-form" onsubmit="register(event)"><div style="font-size:11px;color:var(--light)">Ta demande devra être acceptée par un administrateur avant ta première connexion.</div><div class="form-group"><label class="form-label">Pseudo CODM</label><input class="form-input" id="reg-display" required></div><div class="form-group"><label class="form-label">Identifiant souhaité</label><input class="form-input" id="reg-username" minlength="3" required></div><div class="form-group"><label class="form-label">Mot de passe (8 caractères min.)</label><input class="form-input" id="reg-password" type="password" minlength="8" required></div><div class="auth-error" id="register-error"></div><button class="btn btn-primary" type="submit">Envoyer ma demande</button></form>
+</div></section>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-emblem">
+      <svg class="logo-icon" viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="42" height="42" rx="8" fill="#0F172A"/>
+        <path d="M21 4 L36 12 L36 30 L21 38 L6 30 L6 12 Z" fill="none" stroke="#DC2626" stroke-width="1.5"/>
+        <path d="M21 8 L32 14 L32 28 L21 34 L10 28 L10 14 Z" fill="rgba(220,38,38,0.08)"/>
+        <path d="M10 20 L32 20" stroke="#DC2626" stroke-width="2" stroke-linecap="round"/>
+        <path d="M21 8 L21 34" stroke="#DC2626" stroke-width="1" stroke-linecap="round" opacity="0.4"/>
+        <circle cx="21" cy="20" r="3.5" fill="#DC2626"/>
+        <path d="M15 14 L21 20 L27 14" stroke="#991B1B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="logo-text">
+        <span class="logo-title">R&gt;&lt;R</span>
+        <span class="logo-sub">CODM MANAGER</span>
+        <span class="logo-tag">Call of Duty: Mobile</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-avatar">RR</div>
+    <div class="user-info">
+      <div class="user-name" id="current-user-name">—</div>
+      <div class="user-role" id="current-user-role">—</div>
+    </div>
+  </div>
+
+  <nav>
+    <div class="nav-section-label">Principal</div>
+    <div class="nav-item" onclick="navigate('welcome')"><span class="nav-icon">🏠</span> Accueil</div>
+    <div class="nav-item" onclick="navigate('myspace')"><span class="nav-icon">👤</span> Mon espace</div>
+    <div class="nav-item active" onclick="navigate('dashboard')" data-write>
+      <span class="nav-icon">⬡</span> Tableau de bord
+    </div>
+    <div class="nav-item" onclick="navigate('players')" data-write>
+      <span class="nav-icon">👥</span> Joueurs
+      <span class="nav-badge" id="badge-players">12</span>
+    </div>
+    <div class="nav-item" onclick="navigate('calendar')" data-write>
+      <span class="nav-icon">📅</span> Calendrier
+    </div>
+    <div class="nav-item" onclick="navigate('presence')" data-write>
+      <span class="nav-icon">✅</span> Présences
+    </div>
+
+    <div class="nav-section-label">Performance</div>
+    <div class="nav-item" onclick="navigate('stats')">
+      <span class="nav-icon">📊</span> Statistiques
+    </div>
+    <div class="nav-item" onclick="navigate('ranking')">
+      <span class="nav-icon">🏆</span> Classement
+    </div>
+    <div class="nav-item" onclick="navigate('evolution')">
+      <span class="nav-icon">📈</span> Évolution
+    </div>
+
+    <div class="nav-section-label">Gestion</div>
+    <div class="nav-item" onclick="navigate('accounts')" data-admin><span class="nav-icon">🔐</span> Comptes & rôles</div>
+    <div class="nav-item" onclick="navigate('warnings')" data-admin><span class="nav-icon">⚠️</span> Avertissements</div>
+    <div class="nav-item" onclick="navigate('notifications')">
+      <span class="nav-icon">🔔</span> Notifications
+      <span class="nav-badge">5</span>
+    </div>
+    <div class="nav-item" onclick="navigate('settings')" data-admin>
+      <span class="nav-icon">⚙️</span> Paramètres
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="nav-item" style="color: var(--red)" onclick="logout()">
+      <span class="nav-icon">⏻</span> Déconnexion
+    </div>
+  </div>
+</aside>
+<div id="sidebar-overlay" onclick="toggleSidebar(false)"></div>
+
+<!-- ═══ MAIN ═══ -->
+<div id="main">
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <button class="mobile-menu-btn" type="button" aria-label="Ouvrir le menu" onclick="toggleSidebar(true)">☰</button>
+    <div class="topbar-title" id="page-title">
+      <span class="red-line">⬡</span> Tableau de bord
+    </div>
+    <div class="topbar-search">
+      <span style="color:var(--gray2)">🔍</span>
+      <input type="text" placeholder="Rechercher un joueur..." id="global-search" oninput="globalSearch(this.value)">
+    </div>
+    <div style="position:relative">
+      <div class="notif-btn" onclick="toggleNotif()" id="notif-btn">
+        🔔 <div class="notif-dot" id="notif-dot"></div>
+      </div>
+      <div class="notif-panel" id="notif-panel">
+        <div style="font-size:13px;font-weight:700;padding:6px 10px 10px;border-bottom:1px solid rgba(255,255,255,0.05);margin-bottom:6px">Notifications <span style="color:var(--red)">5</span></div>
+        <div class="notif-item">
+          <div class="notif-icon" style="background:rgba(220,38,38,0.15)">🎯</div>
+          <div><div class="notif-text">Tournoi BR demain à 20h00</div><div class="notif-time">Il y a 2 heures</div></div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-icon" style="background:rgba(34,197,94,0.15)">✅</div>
+          <div><div class="notif-text">Une présence a été confirmée</div><div class="notif-time">Il y a 3 heures</div></div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-icon" style="background:rgba(245,158,11,0.15)">⚡</div>
+          <div><div class="notif-text">Entraînement annulé — Lundi 24</div><div class="notif-time">Hier</div></div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-icon" style="background:rgba(59,130,246,0.15)">📊</div>
+          <div><div class="notif-text">Statistiques réinitialisées</div><div class="notif-time">16/07/2025</div></div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-icon" style="background:rgba(168,85,247,0.15)">🏆</div>
+          <div><div class="notif-text">Administrateur : BROKMAN R&gt;&lt;R</div><div class="notif-time">Il y a 3 jours</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="user-avatar" style="width:34px;height:34px;font-size:11px;cursor:pointer">RR</div>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <div class="page active" id="page-dashboard">
+      <div class="stat-grid">
+        <div class="stat-card" style="--accent:var(--red);--accent-bg:rgba(220,38,38,0.12)">
+          <div class="stat-card-icon">👥</div>
+          <div class="stat-card-label">Joueurs actifs</div>
+          <div class="stat-card-value" id="stat-players" style="color:var(--red)">0</div>
+          <div class="stat-card-delta">Depuis le 16/07/2025</div>
+        </div>
+        <div class="stat-card" style="--accent:var(--green);--accent-bg:rgba(34,197,94,0.12)">
+          <div class="stat-card-icon">✅</div>
+          <div class="stat-card-label">Présents aujourd'hui</div>
+          <div class="stat-card-value" id="stat-present" style="color:var(--green)">0</div>
+          <div class="stat-card-delta">Aucune présence enregistrée</div>
+        </div>
+        <div class="stat-card" style="--accent:var(--gold);--accent-bg:rgba(245,158,11,0.12)">
+          <div class="stat-card-icon">🎯</div>
+          <div class="stat-card-label">Matchs prévus</div>
+          <div class="stat-card-value" id="stat-events" style="color:var(--gold)">0</div>
+          <div class="stat-card-delta">Cette semaine</div>
+        </div>
+        <div class="stat-card" style="--accent:var(--blue);--accent-bg:rgba(59,130,246,0.12)">
+          <div class="stat-card-icon">📊</div>
+          <div class="stat-card-label">Taux de présence</div>
+          <div class="stat-card-value" id="stat-presence-rate" style="color:var(--blue)">0%</div>
+          <div class="stat-card-delta">Réinitialisé</div>
+        </div>
+        <div class="stat-card" style="--accent:var(--purple);--accent-bg:rgba(168,85,247,0.12)">
+          <div class="stat-card-icon">🏆</div>
+          <div class="stat-card-label">Tournois joués</div>
+          <div class="stat-card-value" id="stat-tournaments" style="color:var(--purple)">0</div>
+          <div class="stat-card-delta">Réinitialisé</div>
+        </div>
+        <div class="stat-card" style="--accent:var(--red);--accent-bg:rgba(220,38,38,0.12)">
+          <div class="stat-card-icon">💀</div>
+          <div class="stat-card-label">Matchs joués</div>
+          <div class="stat-card-value" id="stat-matches" style="color:var(--red)">0</div>
+          <div class="stat-card-delta">Calculés par les présences</div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <!-- Derniers événements -->
+        <div class="panel" id="dashboard-events">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-icon">📅</span> Événements récents</div>
+            <button class="panel-action" onclick="navigate('calendar')">Calendrier</button>
+          </div>
+          <div class="event-item">
+            <div class="event-dot" style="background:var(--red)"></div>
+            <div class="event-info">
+              <div class="event-name">🏆 Tournoi BR Régional</div>
+              <div class="event-meta"><span class="badge badge-red">Tournoi</span><span>12 joueurs</span></div>
+            </div>
+            <div class="event-time">Demain 20:00</div>
+          </div>
+          <div class="event-item">
+            <div class="event-dot" style="background:var(--blue)"></div>
+            <div class="event-info">
+              <div class="event-name">🎯 Entraînement Sniper</div>
+              <div class="event-meta"><span class="badge badge-blue">Entraîn.</span><span>8 joueurs</span></div>
+            </div>
+            <div class="event-time">Jeu 26 18:30</div>
+          </div>
+          <div class="event-item">
+            <div class="event-dot" style="background:var(--green)"></div>
+            <div class="event-info">
+              <div class="event-name">⚔️ Match amical — Team X</div>
+              <div class="event-meta"><span class="badge badge-green">Amical</span><span>10 joueurs</span></div>
+            </div>
+            <div class="event-time">Sam 28 15:00</div>
+          </div>
+          <div class="event-item">
+            <div class="event-dot" style="background:var(--purple)"></div>
+            <div class="event-info">
+              <div class="event-name">📋 Réunion stratégie S15</div>
+              <div class="event-meta"><span class="badge badge-purple">Réunion</span><span>Tous</span></div>
+            </div>
+            <div class="event-time">Dim 29 19:00</div>
+          </div>
+        </div>
+
+        <!-- Top joueurs -->
+        <div class="panel" id="dashboard-top-players">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-icon">🏆</span> Top Joueurs</div>
+            <button class="panel-action" onclick="navigate('ranking')">Voir tout</button>
+          </div>
+          <div class="rank-item">
+            <div class="rank-num rank-1">1</div>
+            <div class="player-avatar" style="background:rgba(220,38,38,0.2);color:var(--red);width:32px;height:32px;font-size:10px">GA</div>
+            <div class="rank-bar-wrap">
+              <div class="rank-bar-label"><span style="font-weight:600;font-size:12px">BROKMAN R&gt;&lt;R</span><span style="color:var(--gold)">0</span></div>
+              <div class="rank-bar"><div class="rank-bar-fill" style="width:98%"></div></div>
+            </div>
+          </div>
+          <div class="rank-item">
+            <div class="rank-num rank-2">2</div>
+            <div class="player-avatar" style="background:rgba(59,130,246,0.2);color:var(--blue);width:32px;height:32px;font-size:10px">SX</div>
+            <div class="rank-bar-wrap">
+              <div class="rank-bar-label"><span style="font-weight:600;font-size:12px">—</span><span style="color:var(--gold)">0</span></div>
+              <div class="rank-bar"><div class="rank-bar-fill" style="width:92%"></div></div>
+            </div>
+          </div>
+          <div class="rank-item">
+            <div class="rank-num rank-3">3</div>
+            <div class="player-avatar" style="background:rgba(168,85,247,0.2);color:var(--purple);width:32px;height:32px;font-size:10px">NX</div>
+            <div class="rank-bar-wrap">
+              <div class="rank-bar-label"><span style="font-weight:600;font-size:12px">—</span><span style="color:var(--gold)">0</span></div>
+              <div class="rank-bar"><div class="rank-bar-fill" style="width:87.5%"></div></div>
+            </div>
+          </div>
+          <div class="rank-item">
+            <div class="rank-num" style="color:var(--light)">4</div>
+            <div class="player-avatar" style="background:rgba(34,197,94,0.2);color:var(--green);width:32px;height:32px;font-size:10px">TG</div>
+            <div class="rank-bar-wrap">
+              <div class="rank-bar-label"><span style="font-weight:600;font-size:12px">—</span><span style="color:var(--gold)">0</span></div>
+              <div class="rank-bar"><div class="rank-bar-fill" style="width:83%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts row -->
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-icon">📈</span> Présence mensuelle</div>
+          </div>
+          <div style="height:200px;position:relative">
+            <canvas id="chart-presence"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-icon">🎮</span> Matchs joués par joueur</div>
+          </div>
+          <div style="height:200px;position:relative">
+            <canvas id="chart-kd"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PLAYERS ═══ -->
+    <div class="page" id="page-players">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+        <div class="topbar-search" style="width:260px">
+          <span style="color:var(--gray2)">🔍</span>
+          <input type="text" placeholder="Rechercher..." id="player-search" oninput="filterPlayers(this.value)">
+        </div>
+        <select class="form-input" style="width:160px" onchange="filterByRole(this.value)">
+          <option value="">Tous les rôles</option>
+          <option>Sniper</option>
+          <option>Rusher</option>
+          <option>Support</option>
+          <option>Stratège</option>
+          <option>IGL</option>
+        </select>
+        <button class="btn btn-primary" onclick="openAddPlayer()" style="margin-left:auto">
+          ＋ Ajouter un joueur
+        </button>
+      </div>
+
+      <div class="panel" style="padding:0;overflow:hidden">
+        <table id="players-table">
+          <thead>
+            <tr>
+              <th>Joueur</th>
+              <th>Rôle</th>
+              <th>Matchs</th>
+              <th>Présence</th>
+              <th>Statut</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="players-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══ CALENDAR ═══ -->
+    <div class="page" id="page-calendar">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+        <div class="tabs">
+          <button class="tab active" onclick="calView('month',this)">Mois</button>
+          <button class="tab" onclick="calView('week',this)">Semaine</button>
+          <button class="tab" onclick="calView('day',this)">Jour</button>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+          <button class="btn btn-outline btn-sm" onclick="calPrev()">◀</button>
+          <span id="cal-month-label" style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:16px;min-width:160px;text-align:center"></span>
+          <button class="btn btn-outline btn-sm" onclick="calNext()">▶</button>
+        </div>
+        <button class="btn btn-primary" onclick="openAddEvent()">＋ Événement</button>
+      </div>
+
+      <div class="grid-3">
+        <div class="panel">
+          <div class="cal-grid" id="cal-grid"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-icon">📅</span> Événements du mois</div>
+          </div>
+          <div id="events-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PRESENCE ═══ -->
+    <div class="page" id="page-presence">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+        <select class="form-input" style="width:280px" id="presence-event-select" onchange="loadPresence(this.value)">
+          <option value="">Sélectionner un événement…</option>
+          <option value="t1">🏆 Tournoi BR Régional — Demain 20:00</option>
+          <option value="e1">🎯 Entraînement Sniper — Jeu 26 18:30</option>
+          <option value="m1">⚔️ Match amical — Sam 28 15:00</option>
+          <option value="r1">📋 Réunion stratégie — Dim 29 19:00</option>
+        </select>
+        <div style="display:flex;gap:16px;font-size:13px;margin-left:auto">
+          <span style="color:var(--green)">✅ <span id="cnt-present">0</span> Présents</span>
+          <span style="color:var(--red)">✖ <span id="cnt-absent">0</span> Absents</span>
+          <span style="color:var(--gold)">⏱ <span id="cnt-late">0</span> Retard</span>
+          <span style="color:var(--gray2)">? <span id="cnt-unknown">0</span> Inconnu</span>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-icon">✅</span> Liste de présence</div>
+            <button class="btn btn-outline btn-sm" onclick="savePresence()">💾 Sauvegarder</button>
+          </div>
+          <div class="presence-grid" id="presence-list">
+            <div class="empty"><div class="empty-icon">📅</div><div class="empty-text">Sélectionnez un événement</div></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-icon">📊</span> Statistiques</div>
+          </div>
+          <div style="height:180px;position:relative;margin-bottom:16px">
+            <canvas id="chart-presence-event"></canvas>
+          </div>
+          <div class="divider"></div>
+          <div style="font-size:13px;font-weight:600;margin-bottom:12px">Historique mensuel</div>
+          <div class="progress-wrap">
+            <div class="progress-label"><span>Janvier</span><span>0%</span></div>
+            <div class="progress-bar"><div class="progress-fill" style="width:0%;background:var(--green)"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-label"><span>Février</span><span>0%</span></div>
+            <div class="progress-bar"><div class="progress-fill" style="width:0%;background:var(--gold)"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-label"><span>Mars</span><span>0%</span></div>
+            <div class="progress-bar"><div class="progress-fill" style="width:0%;background:var(--green)"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-label"><span>Avril</span><span>0%</span></div>
+            <div class="progress-bar"><div class="progress-fill" style="width:0%;background:var(--green)"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-label"><span>Mai</span><span>0%</span></div>
+            <div class="progress-bar"><div class="progress-fill" style="width:0%;background:var(--gold)"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-label"><span>Juin</span><span>0%</span></div>
+            <div class="progress-bar"><div class="progress-fill" style="width:0%;background:var(--green)"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ STATS ═══ -->
+    <div class="page" id="page-stats">
+      <div class="stat-grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">
+        <div class="stat-card" style="--accent:var(--red)">
+          <div class="stat-card-icon">💀</div>
+          <div class="stat-card-label">Présence moyenne</div>
+          <div class="stat-card-value" id="stats-presence" style="color:var(--red)">0%</div>
+        </div>
+        <div class="stat-card" style="--accent:var(--green)">
+          <div class="stat-card-icon">🏆</div>
+          <div class="stat-card-label">Joueurs actifs</div>
+          <div class="stat-card-value" id="stats-players" style="color:var(--green)">0</div>
+        </div>
+        <div class="stat-card" style="--accent:var(--gold)">
+          <div class="stat-card-icon">🎯</div>
+          <div class="stat-card-label">Matchs joués</div>
+          <div class="stat-card-value" id="stats-matches" style="color:var(--gold)">0</div>
+        </div>
+        <div class="stat-card" style="--accent:var(--blue)">
+          <div class="stat-card-icon">📋</div>
+          <div class="stat-card-label">Tournois</div>
+          <div class="stat-card-value" style="color:var(--blue)">7</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-icon">🎮</span> Matchs joués par joueur</div>
+          </div>
+          <div style="height:250px;position:relative">
+            <canvas id="chart-kd2"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-icon">✅</span> Taux de présence par joueur</div>
+          </div>
+          <div style="height:250px;position:relative">
+            <canvas id="chart-wr"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-icon">📊</span> Matchs joués — 6 derniers mois</div>
+          </div>
+          <div style="height:200px;position:relative">
+            <canvas id="chart-matches"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-icon">🎯</span> Participation tournois</div>
+          </div>
+          <div style="height:200px;position:relative">
+            <canvas id="chart-tournaments"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ RANKING ═══ -->
+    <div class="page" id="page-ranking">
+      <div class="grid-3">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-icon">🏆</span> Classement général</div>
+          </div>
+          <div id="full-ranking"></div>
+        </div>
+        <div>
+          <div class="panel" style="margin-bottom:16px">
+            <div class="panel-header">
+              <div class="panel-title"><span class="panel-title-icon">⭐</span> MVP du Mois</div>
+            </div>
+            <div id="monthly-mvp" style="text-align:center;padding:16px 0"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title"><span class="panel-title-icon">⚡</span> Plus actif</div>
+            </div>
+            <div style="text-align:center;padding:8px 0">
+              <div class="player-avatar" style="width:50px;height:50px;font-size:16px;border-radius:50%;border:2px solid var(--blue);background:rgba(59,130,246,0.2);color:var(--blue);margin:0 auto 10px;display:flex;align-items:center;justify-content:center">SX</div>
+              <div style="font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;color:var(--blue)">BROKMAN R&gt;&lt;R</div>
+              <div style="font-size:11px;color:var(--light);margin:4px 0">Administrateur</div>
+              <div style="font-size:11px;color:var(--gray2)">Matchs calculés par présence</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ EVOLUTION ═══ -->
+    <div class="page" id="page-evolution">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+        <select class="form-input" style="width:220px" id="evo-player-select" onchange="loadEvolution(this.value)">
+          <option value="">Sélectionner un joueur…</option>
+        </select>
+        <div class="tabs" style="margin-bottom:0">
+          <button class="tab active" onclick="evoTab('matches',this)">Matchs</button>
+          <button class="tab" onclick="evoTab('presence',this)">Présence</button>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-icon">📈</span> Évolution — 6 mois</div>
+          </div>
+          <div style="height:240px;position:relative">
+            <canvas id="chart-evolution"></canvas>
+          </div>
+          <div class="divider"></div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px">
+            <div style="text-align:center">
+              <div style="font-size:20px;font-weight:700;color:var(--green);font-family:'Orbitron',sans-serif">0%</div>
+              <div style="font-size:10px;color:var(--light)">Progression présence</div>
+            </div>
+            <div style="text-align:center">
+              <div style="font-size:20px;font-weight:700;color:var(--blue);font-family:'Orbitron',sans-serif">0</div>
+              <div style="font-size:10px;color:var(--light)">Matchs joués</div>
+            </div>
+            <div style="text-align:center">
+              <div style="font-size:20px;font-weight:700;color:var(--gold);font-family:'Orbitron',sans-serif">0</div>
+              <div style="font-size:10px;color:var(--light)">Score / mois</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="panel" style="margin-bottom:16px">
+            <div class="panel-header">
+              <div class="panel-title"><span class="panel-title-icon">🎯</span> Critères d'évolution</div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-label"><span>Présence</span><span style="color:var(--green)">0%</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:0%;background:var(--green)"></div></div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-label"><span>Performance</span><span style="color:var(--red)">0%</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:0%;background:var(--red)"></div></div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-label"><span>Esprit d'équipe</span><span style="color:var(--blue)">0%</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:0%;background:var(--blue)"></div></div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-label"><span>Communication</span><span style="color:var(--gold)">0%</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:0%;background:var(--gold)"></div></div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-label"><span>Tournois</span><span style="color:var(--purple)">0%</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:0%;background:var(--purple)"></div></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title"><span class="panel-title-icon">📋</span> Historique</div>
+            </div>
+            <div style="font-size:12px">
+              <div style="display:flex;justify-content:space-between;padding:8px 0"><span style="color:var(--light)">Date de référence</span><span style="color:var(--red)">16/07/2025</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ NOTIFICATIONS ═══ -->
+    <div class="page" id="page-notifications">
+      <div class="panel" style="max-width:700px">
+        <div class="panel-header">
+          <div class="panel-title"><span class="panel-title-icon">🔔</span> Centre de notifications</div>
+          <button class="btn btn-outline btn-sm">Tout lire</button>
+        </div>
+        <div id="notif-full-list"></div>
+      </div>
+    </div>
+
+    <div class="page" id="page-welcome">
+      <div class="welcome-hero"><div style="position:relative;z-index:1"><div style="color:var(--red);font:700 11px 'Orbitron';letter-spacing:2px">R&gt;&gt;R COMMAND CENTER</div><div class="welcome-title" id="welcome-title">Bienvenue dans le clan</div><div style="color:var(--light);font-size:13px;margin-top:5px" id="welcome-subtitle">Ton espace officiel de suivi et de progression.</div><button class="btn btn-primary" style="margin-top:20px" onclick="navigate('myspace')">Voir mon espace →</button></div></div>
+      <div class="dashboard-grid" style="margin-bottom:18px"><div class="panel"><div class="panel-title" style="margin-bottom:12px">📅 Prochain rendez-vous</div><div id="welcome-event"></div></div><div class="panel"><div class="panel-title" style="margin-bottom:12px">🛡️ État du clan</div><div class="personal-grid" style="grid-template-columns:1fr 1fr;margin:0"><div><div class="stat-label">MEMBRES</div><div class="personal-value" id="welcome-members">0</div></div><div><div class="stat-label">MON RÔLE</div><div style="font:700 17px 'Rajdhani';color:var(--gold);margin-top:10px" id="welcome-role">—</div></div></div></div></div>
+      <div class="panel"><div class="panel-title" style="margin-bottom:14px">Accès rapide</div><div class="welcome-actions" id="welcome-actions"></div></div>
+    </div>
+
+    <div class="page" id="page-myspace">
+      <div class="hero-event" id="personal-next-event"></div>
+      <div class="personal-grid"><div class="personal-stat"><div class="stat-label">MON TAUX DE PRÉSENCE</div><div class="personal-value" id="personal-rate">0%</div></div><div class="personal-stat"><div class="stat-label">MATCHS JOUÉS</div><div class="personal-value" id="personal-matches">0</div></div><div class="personal-stat"><div class="stat-label">MES KILLS DANS LE CLAN</div><div class="personal-value" id="personal-kills" style="color:var(--gold)">0</div></div><div class="personal-stat"><div class="stat-label">CLASSEMENT DU CLAN</div><div class="personal-value" id="personal-rank">—</div></div></div>
+      <div class="dashboard-grid"><div class="panel"><div class="panel-title" style="margin-bottom:12px">📋 Mon historique récent</div><div id="personal-history"></div></div><div class="panel"><div class="panel-title" style="margin-bottom:12px">⚠️ Mes avertissements</div><div id="personal-warnings"></div></div></div>
+    </div>
+
+    <div class="page" id="page-accounts"><div class="panel" style="margin-bottom:18px"><div class="panel-header"><div class="panel-title">📨 Demandes d’accès</div><span class="nav-badge" id="requests-count">0</span></div><div id="requests-list"></div></div><div class="panel"><div class="panel-header"><div class="panel-title">🔐 Comptes enregistrés</div></div><p style="color:var(--light);font-size:12px;margin-bottom:16px">Seuls les comptes approuvés peuvent se connecter. Le membre consulte ses statistiques; les administrateurs gèrent le clan.</p><div class="table-wrap"><table><thead><tr><th>Membre</th><th>Identifiant</th><th>Inscription</th><th>Accès</th></tr></thead><tbody id="users-tbody"></tbody></table></div></div></div>
+
+    <div class="page" id="page-warnings"><div class="dashboard-grid"><div class="panel"><div class="panel-title" style="margin-bottom:16px">⚠️ Lancer un avertissement</div><div class="form-group"><label class="form-label">Membre</label><select class="form-input" id="warning-user"></select></div><div class="form-group" style="margin-top:12px"><label class="form-label">Niveau</label><select class="form-input" id="warning-level"><option value="reminder">Rappel</option><option value="warning" selected>Avertissement</option><option value="final">Dernier avertissement</option></select></div><div class="form-group" style="margin-top:12px"><label class="form-label">Motif</label><textarea class="form-input" id="warning-reason" rows="5" placeholder="Explique clairement la raison et ce qui est attendu..."></textarea></div><button class="btn btn-primary" style="margin-top:14px" onclick="issueWarning()">Envoyer l’avertissement</button></div><div class="panel"><div class="panel-title" style="margin-bottom:12px">Historique des avertissements</div><div id="warnings-admin-list"></div></div></div></div>
+
+    <!-- ═══ SETTINGS ═══ -->
+    <div class="page" id="page-settings">
+      <div class="panel" style="max-width:600px;margin-bottom:20px">
+        <div class="panel-title" style="margin-bottom:18px"><span class="panel-title-icon">👤</span> Profil équipe</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Nom de l'équipe</label>
+            <input class="form-input" id="settings-team-name" value="RUBAN ROUGE">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tag</label>
+            <input class="form-input" id="settings-tag" value="R><R" readonly>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Région</label>
+            <select class="form-input" id="settings-region"><option>Afrique</option><option>EU — Europe</option><option>NA — Amérique du Nord</option><option>LATAM</option><option>ME — Moyen-Orient</option></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Jeu</label>
+            <select class="form-input" id="settings-game" disabled><option>Call of Duty: Mobile</option></select>
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <button class="btn btn-primary" onclick="saveSettings()">💾 Sauvegarder</button>
+        </div>
+      </div>
+      <div class="panel" style="max-width:600px">
+        <div class="panel-title" style="margin-bottom:18px"><span class="panel-title-icon">🔔</span> Notifications</div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div><div style="font-size:13px;font-weight:600">Nouveaux événements</div><div style="font-size:11px;color:var(--light)">Alerte lors d'un nouvel entraînement ou tournoi</div></div>
+            <label style="position:relative;display:inline-block;width:44px;height:24px;cursor:pointer">
+              <input type="checkbox" checked style="opacity:0;width:0;height:0" id="notif-toggle-1">
+              <span style="position:absolute;inset:0;background:var(--red);border-radius:12px;transition:.3s"></span>
+              <span style="position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:.3s;transform:translateX(20px)"></span>
+            </label>
+          </div>
+          <div class="divider"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div><div style="font-size:13px;font-weight:600">Confirmations de présence</div><div style="font-size:11px;color:var(--light)">Notifié quand un joueur confirme</div></div>
+            <label style="position:relative;display:inline-block;width:44px;height:24px;cursor:pointer">
+              <input type="checkbox" checked style="opacity:0;width:0;height:0">
+              <span style="position:absolute;inset:0;background:var(--red);border-radius:12px;transition:.3s"></span>
+              <span style="position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:.3s;transform:translateX(20px)"></span>
+            </label>
+          </div>
+          <div class="divider"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div><div style="font-size:13px;font-weight:600">Résultats de match</div><div style="font-size:11px;color:var(--light)">Scores et statistiques après chaque match</div></div>
+            <label style="position:relative;display:inline-block;width:44px;height:24px;cursor:pointer">
+              <input type="checkbox" style="opacity:0;width:0;height:0">
+              <span style="position:absolute;inset:0;background:var(--gray);border-radius:12px;transition:.3s"></span>
+              <span style="position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:.3s"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ═══ MODAL ADD PLAYER ═══ -->
+<div class="modal-overlay" id="modal-add-player">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="player-modal-title"><span style="color:var(--red)">👤</span> Ajouter un joueur</div>
+      <button class="modal-close" onclick="closeModal('modal-add-player')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Pseudo CODM *</label>
+        <input class="form-input" id="new-pseudo" placeholder="Ex: BROKMAN">
+        <span style="font-size:10px;color:var(--light)">Le suffixe R&gt;&lt;R sera ajouté automatiquement.</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">UID *</label>
+        <input class="form-input" id="new-uid" placeholder="Ex: 7412589630">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Rôle</label>
+        <select class="form-input" id="new-role">
+          <option>Sniper</option><option>Rusher</option>
+          <option>Support</option><option>Stratège</option><option>IGL</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nationalité</label>
+        <input class="form-input" id="new-nat" placeholder="Ex: Algérie 🇩🇿">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Niveau</label>
+        <input class="form-input" id="new-level" placeholder="Ex: 150" type="number">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-add-player')">Annuler</button>
+      <button class="btn btn-primary" id="player-submit-btn" onclick="addPlayer()">＋ Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL ADD EVENT ═══ -->
+<div class="modal-overlay" id="modal-add-event">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title"><span style="color:var(--red)">📅</span> Nouvel événement</div>
+      <button class="modal-close" onclick="closeModal('modal-add-event')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group" style="grid-column:1/-1">
+        <label class="form-label">Nom de l'événement *</label>
+        <input class="form-input" id="new-event-name" placeholder="Ex: Tournoi BR Régional">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Type</label>
+        <select class="form-input" id="new-event-type">
+          <option value="scrim">⚔️ SCRIM</option>
+          <option value="tournament">🏆 TOURNOI</option>
+          <option value="league">🛡️ LIGUE</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date *</label>
+        <input class="form-input" id="new-event-date" type="date">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Heure</label>
+        <input class="form-input" id="new-event-time" type="time" value="20:00">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Joueurs requis</label>
+        <input class="form-input" id="new-event-players" placeholder="Ex: 12" type="number">
+      </div>
+      <div class="form-group" style="grid-column:1/-1">
+        <label class="form-label">Notes</label>
+        <textarea class="form-input" id="new-event-notes" rows="2" placeholder="Informations supplémentaires…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-add-event')">Annuler</button>
+      <button class="btn btn-primary" onclick="addEvent()">＋ Créer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TOAST CONTAINER ═══ -->
+<div id="toast-container"></div>
+
+<script>
+// ─────────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────────
+const ROLE_COLORS = {
+  'Sniper': 'badge-red', 'Rusher': 'badge-gold', 'Support': 'badge-green',
+  'Stratège': 'badge-blue', 'IGL': 'badge-purple'
+};
+
+let currentUser = null;
+let myWarnings = [];
+const ACCESS_LABELS = {admin:'Administrateur',vice_captain:'Vice-capitaine',member:'Membre — lecture seule'};
+
+function showAuth(mode){document.querySelectorAll('.auth-tab').forEach((b,i)=>b.classList.toggle('active',(mode==='login'?i===0:i===1)));document.getElementById('login-form').classList.toggle('active',mode==='login');document.getElementById('register-form').classList.toggle('active',mode==='register')}
+async function login(event){event.preventDefault();const error=document.getElementById('login-error');error.textContent='';try{currentUser=await api('/auth/login',{method:'POST',body:JSON.stringify({username:document.getElementById('login-username').value,password:document.getElementById('login-password').value})});document.getElementById('auth-screen').classList.add('hidden');await loadApplication()}catch(e){error.textContent=e.message}}
+async function register(event){event.preventDefault();const error=document.getElementById('register-error');error.textContent='';try{const result=await api('/auth/register',{method:'POST',body:JSON.stringify({display_name:document.getElementById('reg-display').value,username:document.getElementById('reg-username').value,password:document.getElementById('reg-password').value})});showAuth('login');document.getElementById('login-error').textContent=result.message;document.getElementById('register-form').reset()}catch(e){error.textContent=e.message}}
+async function logout(){try{await api('/auth/logout',{method:'POST'})}catch(e){}location.reload()}
+function applyAccess(){
+  const canWrite=currentUser.access_role==='admin'||currentUser.access_role==='vice_captain', isAdmin=currentUser.access_role==='admin';
+  document.getElementById('current-user-name').textContent=currentUser.display_name;
+  document.getElementById('current-user-role').textContent=ACCESS_LABELS[currentUser.access_role];
+  document.querySelectorAll('[data-write]').forEach(el=>el.style.display=canWrite?'':'none');
+  document.querySelectorAll('[data-admin]').forEach(el=>el.style.display=isAdmin?'':'none');
+  document.querySelectorAll('#page-players button,#page-calendar button,#page-presence button').forEach(el=>{if(!canWrite)el.style.display='none'});
+  navigate('welcome');
+}
+async function loadUsers(){if(currentUser?.access_role!=='admin')return;const [users,requests]=await Promise.all([api('/users'),api('/account-requests')]);document.getElementById('users-tbody').innerHTML=users.map(u=>`<tr><td><strong>${escapeHtml(u.display_name)}</strong></td><td>${escapeHtml(u.username)}</td><td>${new Date(u.created_at+'Z').toLocaleDateString('fr-FR')}</td><td><select class="role-select" onchange="changeUserRole(${u.id},this.value)" ${u.id===currentUser.id?'disabled':''}><option value="member" ${u.access_role==='member'?'selected':''}>Membre</option><option value="vice_captain" ${u.access_role==='vice_captain'?'selected':''}>Vice-capitaine</option><option value="admin" ${u.access_role==='admin'?'selected':''}>Administrateur</option></select></td></tr>`).join('');document.getElementById('warning-user').innerHTML=users.filter(u=>u.id!==currentUser.id).map(u=>`<option value="${u.id}">${escapeHtml(u.display_name)}</option>`).join('');const pending=requests.filter(r=>r.status==='pending');document.getElementById('requests-count').textContent=pending.length;document.getElementById('requests-list').innerHTML=pending.length?pending.map(r=>`<div class="warning-row"><div style="flex:1"><strong>${escapeHtml(r.display_name)}</strong><div style="font-size:11px;color:var(--light);margin-top:3px">Identifiant : ${escapeHtml(r.username)} · ${new Date(r.created_at+'Z').toLocaleDateString('fr-FR')}</div></div><button class="btn btn-primary btn-sm" onclick="reviewRequest(${r.id},'approved')">Accepter</button><button class="btn btn-outline btn-sm" style="color:var(--red)" onclick="reviewRequest(${r.id},'rejected')">Refuser</button></div>`).join(''):'<div style="color:var(--light);font-size:12px">Aucune demande en attente.</div>'}
+async function reviewRequest(id,decision){try{await api(`/account-requests/${id}`,{method:'PUT',body:JSON.stringify({decision})});showToast(decision==='approved'?'✅':'✕',decision==='approved'?'Compte créé et approuvé':'Demande refusée');loadUsers()}catch(e){showToast('❌',e.message)}}
+async function changeUserRole(id,access_role){try{await api(`/users/${id}`,{method:'PUT',body:JSON.stringify({access_role})});showToast('✅','Rôle d’accès mis à jour')}catch(e){showToast('❌',e.message);loadUsers()}}
+function renderPersonalSpace(){const me=players.find(p=>p.id===currentUser.player_id);if(!me)return;const upcoming=[...events].filter(e=>new Date(e.date+'T'+e.time)>=new Date()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];document.getElementById('personal-next-event').innerHTML=upcoming?`<div style="color:var(--red);font-size:11px;font-weight:700;letter-spacing:1.5px">PROCHAIN ÉVÉNEMENT</div><div style="font-family:'Rajdhani';font-size:25px;font-weight:700;margin:7px 0">${escapeHtml(upcoming.name)}</div><div style="color:var(--light)">${formatDate(upcoming.date)} à ${escapeHtml(upcoming.time)} · ${EVENT_LABELS[upcoming.type]||'Événement'}</div>`:`<div style="font-family:'Rajdhani';font-size:22px;font-weight:700">Aucun événement à venir</div><div style="color:var(--light);margin-top:5px">Le staff ajoutera ici le prochain rendez-vous.</div>`;document.getElementById('personal-rate').textContent=me.presence+'%';document.getElementById('personal-matches').textContent=me.matches;const ranked=[...players].sort((a,b)=>b.matches-a.matches||b.presence-a.presence);document.getElementById('personal-rank').textContent='#'+(ranked.findIndex(p=>p.id===me.id)+1);const history=events.map(e=>({e,status:presenceData[e.id]?.[me.id]||'unknown'})).filter(x=>x.status!=='unknown').sort((a,b)=>(b.e.date+b.e.time).localeCompare(a.e.date+a.e.time)).slice(0,6);const labels={present:['Présent','badge-green'],absent:['Absent','badge-red'],late:['Retard','badge-gold']};document.getElementById('personal-history').innerHTML=history.length?history.map(x=>`<div class="history-row"><div style="flex:1"><strong>${escapeHtml(x.e.name)}</strong><div style="font-size:11px;color:var(--light);margin-top:3px">${formatDate(x.e.date)}</div></div><span class="badge ${labels[x.status][1]}">${labels[x.status][0]}</span></div>`).join(''):'<div class="empty-text">Aucun historique enregistré.</div>';const active=myWarnings.filter(w=>w.status==='active');const level={reminder:'Rappel',warning:'Avertissement',final:'Dernier avertissement'};document.getElementById('personal-warnings').innerHTML=active.length?active.map(w=>`<div class="warning-row warning-${w.level}"><div><strong>${level[w.level]}</strong><div style="font-size:12px;margin-top:4px">${escapeHtml(w.reason)}</div><div style="font-size:10px;color:var(--light);margin-top:5px">Par ${escapeHtml(w.issued_by_name)} · ${new Date(w.created_at+'Z').toLocaleDateString('fr-FR')}</div></div></div>`).join(''):'<div style="color:var(--green);font-size:13px">✓ Aucun avertissement actif</div>'}
+async function loadWarningsAdmin(){if(currentUser.access_role!=='admin')return;await loadUsers();const list=await api('/warnings');const level={reminder:'Rappel',warning:'Avertissement',final:'Dernier avertissement'};document.getElementById('warnings-admin-list').innerHTML=list.length?list.map(w=>`<div class="warning-row warning-${w.level}"><div style="flex:1"><strong>${escapeHtml(w.target_name)} · ${level[w.level]}</strong><div style="font-size:12px;margin-top:4px">${escapeHtml(w.reason)}</div><div style="font-size:10px;color:var(--light);margin-top:5px">${new Date(w.created_at+'Z').toLocaleDateString('fr-FR')} · ${w.status==='active'?'Actif':'Résolu'}</div></div>${w.status==='active'?`<button class="btn btn-outline btn-sm" onclick="resolveWarning(${w.id})">Marquer résolu</button>`:''}</div>`).join(''):'<div class="empty-text">Aucun avertissement.</div>'}
+async function issueWarning(){const user_id=document.getElementById('warning-user').value,level=document.getElementById('warning-level').value,reason=document.getElementById('warning-reason').value.trim();if(!user_id||!reason){showToast('⚠️','Choisissez un membre et indiquez le motif');return}try{await api('/warnings',{method:'POST',body:JSON.stringify({user_id:Number(user_id),level,reason})});document.getElementById('warning-reason').value='';showToast('⚠️','Avertissement envoyé');loadWarningsAdmin()}catch(e){showToast('❌',e.message)}}
+async function resolveWarning(id){try{await api(`/warnings/${id}`,{method:'PUT',body:JSON.stringify({status:'resolved'})});showToast('✅','Avertissement clôturé');loadWarningsAdmin()}catch(e){showToast('❌',e.message)}}
+function renderWelcome(){const first=(currentUser.display_name||currentUser.username).replace(/\s+R><R$/i,'');document.getElementById('welcome-title').textContent=`Bienvenue, ${first} 👋`;document.getElementById('welcome-role').textContent=ACCESS_LABELS[currentUser.access_role];document.getElementById('welcome-members').textContent=players.length;const upcoming=[...events].filter(e=>new Date(e.date+'T'+e.time)>=new Date()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];document.getElementById('welcome-event').innerHTML=upcoming?`<div style="font:700 20px 'Rajdhani'">${escapeHtml(upcoming.name)}</div><div style="font-size:12px;color:var(--light);margin-top:5px">${EVENT_LABELS[upcoming.type]||'Événement'} · ${formatDate(upcoming.date)} à ${escapeHtml(upcoming.time)}</div>`:'<div style="color:var(--light);font-size:13px">Aucun événement programmé pour le moment.</div>';const actions=[['👤','Mon espace','Mes statistiques, kills et historique','myspace'],['📊','Classement','Voir le classement du clan','ranking']];if(currentUser.access_role==='admin'||currentUser.access_role==='vice_captain')actions.push(['✅','Saisir les présences','Reporter les résultats du groupe WhatsApp','presence'],['📅','Événements','Créer un SCRIM, TOURNOI ou LIGUE','calendar']);if(currentUser.access_role==='admin')actions.push(['⚠️','Avertissements','Gérer les warnings des membres','warnings'],['🔐','Comptes & rôles','Administrer les accès','accounts']);document.getElementById('welcome-actions').innerHTML=actions.map(a=>`<button class="welcome-action" onclick="navigate('${a[3]}')"><div class="welcome-action-icon">${a[0]}</div><div class="welcome-action-title">${a[1]}</div><div class="welcome-action-sub">${a[2]}</div></button>`).join('')}
+
+let players = [];
+
+let events = [
+  { id:1, name:'Tournoi BR Régional', type:'tournament', date:'2026-06-26', time:'20:00', players:12 },
+  { id:2, name:'Entraînement Sniper', type:'training', date:'2026-06-26', time:'18:30', players:8 },
+  { id:3, name:'Match amical — Team X', type:'friendly', date:'2026-06-28', time:'15:00', players:10 },
+  { id:4, name:'Réunion stratégie S15', type:'meeting', date:'2026-06-29', time:'19:00', players:12 },
+  { id:5, name:'Entraînement tactique', type:'training', date:'2026-07-01', time:'19:00', players:10 },
+  { id:6, name:'Tournoi Intercontinental', type:'tournament', date:'2026-07-05', time:'21:00', players:12 },
+];
+
+const EVENT_COLORS = { scrim:'#3B82F6', tournament:'#DC2626', league:'#A855F7' };
+const EVENT_LABELS = { scrim:'⚔️ SCRIM', tournament:'🏆 TOURNOI', league:'🛡️ LIGUE' };
+const EVENT_BADGE = { scrim:'badge-blue', tournament:'badge-red', league:'badge-purple' };
+
+let presenceData = {};
+let killsData = {};
+let teamSettings = {};
+let editingPlayerId = null;
+
+async function api(path, options = {}) {
+  const response = await fetch('/api' + path, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || `Erreur serveur (${response.status})`);
+  return data;
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
+}
+
+function populatePresenceEvents() {
+  const select = document.getElementById('presence-event-select');
+  const selected = select.value;
+  select.innerHTML = '<option value="">Sélectionner un événement…</option>' + events.map(e =>
+    `<option value="${e.id}">${EVENT_LABELS[e.type] || '📅 Événement'} ${escapeHtml(e.name)} — ${formatDate(e.date)} ${e.time}</option>`
+  ).join('');
+  if (events.some(e => String(e.id) === selected)) select.value = selected;
+}
+
+function updateDashboard() {
+  const allStatuses = Object.values(presenceData).flatMap(record => Object.values(record));
+  const known = allStatuses.filter(s => s !== 'unknown');
+  const present = known.filter(s => s === 'present' || s === 'late').length;
+  const avgPresence = players.length ? Math.round(players.reduce((sum,p) => sum + Number(p.presence || 0), 0) / players.length) : 0;
+  const totalMatches = players.reduce((sum,p) => sum + Number(p.matches || 0), 0);
+  const now = new Date();
+  const weekEnd = new Date(now); weekEnd.setDate(now.getDate() + 7);
+  const upcoming = events.filter(e => { const d = new Date(e.date + 'T' + e.time); return d >= now && d <= weekEnd; }).length;
+  document.getElementById('stat-players').textContent = players.length;
+  document.getElementById('stat-present').textContent = present;
+  document.getElementById('stat-events').textContent = upcoming;
+  document.getElementById('stat-presence-rate').textContent = `${avgPresence}%`;
+  const playedEventIds = new Set(Object.entries(presenceData).filter(([,record]) => Object.values(record).some(status => status !== 'unknown')).map(([id]) => Number(id)));
+  document.getElementById('stat-tournaments').textContent = events.filter(e => e.type === 'tournament' && playedEventIds.has(Number(e.id))).length;
+  document.getElementById('stat-matches').textContent = totalMatches;
+  document.getElementById('stats-presence').textContent = `${avgPresence}%`;
+  document.getElementById('stats-players').textContent = players.length;
+  document.getElementById('stats-matches').textContent = totalMatches;
+  document.getElementById('badge-players').textContent = players.length;
+  renderDashboardPanels();
+}
+
+function renderDashboardPanels() {
+  const eventsPanel = document.getElementById('dashboard-events');
+  const topPanel = document.getElementById('dashboard-top-players');
+  const recentEvents = [...events].sort((a,b) => (b.date + b.time).localeCompare(a.date + a.time)).slice(0,4);
+  eventsPanel.innerHTML = `
+    <div class="panel-header"><div class="panel-title"><span class="panel-title-icon">📅</span> Événements récents</div><button class="panel-action" onclick="navigate('calendar')">Calendrier</button></div>
+    ${recentEvents.length ? recentEvents.map(e => `<div class="event-item"><div class="event-dot" style="background:${EVENT_COLORS[e.type] || '#475569'}"></div><div class="event-info"><div class="event-name">${escapeHtml(e.name)}</div><div class="event-meta"><span class="badge ${EVENT_BADGE[e.type] || 'badge-gray'}">${EVENT_LABELS[e.type] || 'Événement'}</span><span>${e.players} joueurs</span></div></div><div class="event-time">${formatDate(e.date)} ${e.time}</div></div>`).join('') : '<div class="empty"><div class="empty-text">Aucun événement</div></div>'}`;
+  const top = [...players].sort((a,b) => b.matches - a.matches || b.presence - a.presence).slice(0,4);
+  topPanel.innerHTML = `
+    <div class="panel-header"><div class="panel-title"><span class="panel-title-icon">🏆</span> Top Joueurs</div><button class="panel-action" onclick="navigate('ranking')">Voir tout</button></div>
+    ${top.map((p,i) => `<div class="rank-item"><div class="rank-num ${i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':''}">${i+1}</div><div class="player-avatar" style="background:${p.color}22;color:${p.color};width:32px;height:32px;font-size:10px">${escapeHtml(p.pseudo.substring(0,2))}</div><div class="rank-bar-wrap"><div class="rank-bar-label"><span style="font-weight:600;font-size:12px">${escapeHtml(p.pseudo)}</span><span style="color:var(--gold)">${p.matches} matchs</span></div><div class="rank-bar"><div class="rank-bar-fill" style="width:${Math.min(100,p.presence)}%"></div></div></div></div>`).join('')}`;
+}
+
+function applySettings() {
+  if (!teamSettings) return;
+  document.getElementById('settings-team-name').value = teamSettings.team_name || '';
+  document.getElementById('settings-tag').value = teamSettings.tag || '';
+  document.getElementById('settings-region').value = teamSettings.region || 'Afrique';
+  document.getElementById('settings-game').value = teamSettings.game || 'COD Mobile — Battle Royale';
+  document.querySelector('.logo-sub').textContent = teamSettings.team_name || 'RUBAN ROUGE';
+}
+
+// ─────────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────────
+const PAGE_TITLES = {
+  welcome: '🏠 Accueil',
+  dashboard: '⬡ Tableau de bord',
+  players: '👥 Gestion des joueurs',
+  calendar: '📅 Calendrier',
+  presence: '✅ Présences',
+  stats: '📊 Statistiques',
+  ranking: '🏆 Classement',
+  evolution: '📈 Évolution',
+  notifications: '🔔 Notifications',
+  settings: '⚙️ Paramètres',
+  accounts: '🔐 Comptes & rôles',
+  myspace: '👤 Mon espace',
+  warnings: '⚠️ Avertissements',
+};
+
+let currentPage = 'dashboard';
+let chartsInitialized = {};
+
+function navigate(page) {
+  if (window.innerWidth <= 900) toggleSidebar(false);
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'" + page + "'"))
+      n.classList.add('active');
+  });
+  document.getElementById('page-title').innerHTML = PAGE_TITLES[page] || page;
+  currentPage = page;
+
+  setTimeout(() => {
+    if (page === 'dashboard' && !chartsInitialized.dashboard) { initDashboardCharts(); chartsInitialized.dashboard = true; }
+    if (page === 'stats' && !chartsInitialized.stats) { initStatsCharts(); chartsInitialized.stats = true; }
+    if (page === 'evolution' && !chartsInitialized.evolution) { initEvoChart(); chartsInitialized.evolution = true; }
+    if (page === 'ranking') { renderFullRanking(); }
+    if (page === 'notifications') { renderNotifFull(); }
+    if (page === 'players') { renderPlayers(players); }
+    if (page === 'accounts') { loadUsers(); }
+    if (page === 'myspace') { renderPersonalSpace(); const me=players.find(p=>p.id===currentUser?.player_id); document.getElementById('personal-kills').textContent=me?.kills||0; }
+    if (page === 'welcome') { renderWelcome(); }
+    if (page === 'warnings') { loadWarningsAdmin(); }
+    if (page === 'calendar') { renderCalendar(); renderEventsList(); }
+    if (page === 'evolution') { populateEvoSelect(); }
+  }, 50);
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+async function loadApplication() {
+  try {
+    const data = await api('/bootstrap');
+    currentUser = data.user;
+    myWarnings = data.warnings || [];
+    players = data.players;
+    events = data.events;
+    teamSettings = data.settings;
+    presenceData = {}; killsData = {};
+    events.forEach(e => { presenceData[e.id] = {}; killsData[e.id] = {}; players.forEach(p => { presenceData[e.id][p.id] = 'unknown'; killsData[e.id][p.id] = 0; }); });
+    data.attendance.forEach(a => { if (presenceData[a.event_id]) { presenceData[a.event_id][a.player_id] = a.status; killsData[a.event_id][a.player_id] = Number(a.kills || 0); } });
+    applySettings();
+    populatePresenceEvents();
+    updateDashboard();
+    renderPlayers(players);
+    renderCalendar();
+    renderEventsList();
+    renderFullRanking();
+    populateEvoSelect();
+    renderNotifFull();
+    initPresenceEventChart();
+    setTimeout(() => { initDashboardCharts(); chartsInitialized.dashboard = true; }, 100);
+    applyAccess();
+  } catch (error) {
+    if(error.message!=='Connexion requise') showToast('❌', `Connexion au serveur impossible : ${error.message}`, 6000);
+  }
+}
+window.onload = async () => { try { currentUser=await api('/me');document.getElementById('auth-screen').classList.add('hidden');await loadApplication(); } catch(e) { document.getElementById('auth-screen').classList.remove('hidden'); } };
+
+// ─────────────────────────────────────────────
+// PLAYERS
+// ─────────────────────────────────────────────
+function renderPlayers(list) {
+  const tbody = document.getElementById('players-tbody');
+  document.getElementById('badge-players').textContent = list.length;
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="6"><div class="empty"><div class="empty-icon">👥</div><div class="empty-text">Aucun joueur trouvé</div></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map((p, i) => `
+    <tr>
+      <td>
+        <div class="player-cell">
+          <div class="player-avatar" style="background:${p.color}22;color:${p.color}">
+            ${escapeHtml(p.pseudo.substring(0,2))}
+          </div>
+          <div>
+            <div class="player-pseudo">${escapeHtml(p.pseudo)}</div>
+            <div class="player-uid">#${escapeHtml(p.uid)}</div>
+          </div>
+        </div>
+      </td>
+      <td><span class="badge ${ROLE_COLORS[p.role]||'badge-gray'}">${escapeHtml(p.role)}</span></td>
+      <td>${p.matches}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="height:4px;width:50px;background:var(--dark2);border-radius:2px;overflow:hidden">
+            <div style="height:100%;width:${p.presence}%;background:${p.presence>=85?'var(--green)':p.presence>=70?'var(--gold)':'var(--red)'};border-radius:2px"></div>
+          </div>
+          <span style="font-size:12px">${p.presence}%</span>
+        </div>
+      </td>
+      <td><span class="badge ${p.is_admin?'badge-red':'badge-green'}">${p.is_admin?'Admin':'Actif'}</span></td>
+      <td>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-outline btn-sm" onclick="editPlayer(${p.id})">✏️</button>
+          ${p.is_admin ? '' : `<button class="btn btn-outline btn-sm" style="color:var(--red);border-color:var(--red)" onclick="deletePlayer(${p.id})">🗑</button>`}
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterPlayers(q) {
+  renderPlayers(players.filter(p => p.pseudo.toLowerCase().includes(q.toLowerCase()) || p.uid.includes(q)));
+}
+
+function filterByRole(role) {
+  renderPlayers(role ? players.filter(p => p.role === role) : players);
+}
+
+function globalSearch(q) {
+  if (!q) return;
+  navigate('players');
+  setTimeout(() => filterPlayers(q), 60);
+}
+
+function openAddPlayer() {
+  editingPlayerId = null;
+  document.getElementById('player-modal-title').innerHTML = '<span style="color:var(--red)">👤</span> Ajouter un joueur';
+  document.getElementById('player-submit-btn').textContent = '＋ Ajouter';
+  ['new-pseudo','new-uid','new-level','new-nat'].forEach(id => document.getElementById(id).value = '');
+  openModal('modal-add-player');
+}
+
+async function addPlayer() {
+  const pseudo = document.getElementById('new-pseudo').value.trim();
+  const uid = document.getElementById('new-uid').value.trim();
+  if (!pseudo || !uid) { showToast('⚠️', 'Pseudo et UID requis'); return; }
+  const colors = ['#DC2626','#3B82F6','#22C55E','#A855F7','#F59E0B','#06B6D4'];
+  const p = {
+    pseudo, uid,
+    role: document.getElementById('new-role').value,
+    level: parseInt(document.getElementById('new-level').value) || 100,
+    nat: document.getElementById('new-nat').value || '🌍',
+    color: editingPlayerId ? (players.find(x => x.id === editingPlayerId)?.color || colors[0]) : colors[players.length % colors.length]
+  };
+  try {
+    const saved = editingPlayerId
+      ? await api(`/players/${editingPlayerId}`, { method:'PUT', body:JSON.stringify(p) })
+      : await api('/players', { method:'POST', body:JSON.stringify(p) });
+    if (editingPlayerId) players = players.map(item => item.id === editingPlayerId ? saved : item);
+    else {
+      players.push(saved);
+      events.forEach(e => { presenceData[e.id][saved.id] = 'unknown'; });
+    }
+    renderPlayers(players); populateEvoSelect(); renderFullRanking(); updateDashboard();
+    closeModal('modal-add-player');
+    showToast('✅', editingPlayerId ? `${saved.pseudo} modifié avec succès !` : `${saved.pseudo} ajouté avec succès !`);
+    editingPlayerId = null;
+  } catch (error) { showToast('❌', error.message); }
+}
+
+async function deletePlayer(id) {
+  if (!confirm('Supprimer ce joueur ?')) return;
+  try {
+    await api(`/players/${id}`, { method:'DELETE' });
+    players = players.filter(p => p.id !== id);
+    Object.values(presenceData).forEach(record => delete record[id]);
+    renderPlayers(players); populateEvoSelect(); renderFullRanking(); updateDashboard();
+    showToast('🗑️', 'Joueur supprimé');
+  } catch (error) { showToast('❌', error.message); }
+}
+
+function editPlayer(id) {
+  const p = players.find(item => item.id === id);
+  if (!p) return;
+  editingPlayerId = id;
+  document.getElementById('player-modal-title').innerHTML = '<span style="color:var(--red)">✏️</span> Modifier le joueur';
+  document.getElementById('player-submit-btn').textContent = '💾 Enregistrer';
+  const values = {'new-pseudo':p.pseudo.replace(/\s*R><R$/i,''),'new-uid':p.uid,'new-role':p.role,'new-nat':p.nat,'new-level':p.level};
+  Object.entries(values).forEach(([id,value]) => document.getElementById(id).value = value);
+  openModal('modal-add-player');
+}
+
+// ─────────────────────────────────────────────
+// CALENDAR
+// ─────────────────────────────────────────────
+let calDate = new Date();
+
+function renderCalendar() {
+  const grid = document.getElementById('cal-grid');
+  const days = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+  const months = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+  document.getElementById('cal-month-label').textContent = `${months[calDate.getMonth()]} ${calDate.getFullYear()}`;
+
+  const firstDay = new Date(calDate.getFullYear(), calDate.getMonth(), 1);
+  const lastDay = new Date(calDate.getFullYear(), calDate.getMonth()+1, 0);
+  const startDow = (firstDay.getDay() + 6) % 7;
+  const today = new Date();
+
+  let html = days.map(d => `<div class="cal-header">${d}</div>`).join('');
+
+  for (let i = 0; i < startDow; i++) {
+    const d = new Date(firstDay); d.setDate(d.getDate() - startDow + i);
+    html += `<div class="cal-day other-month">${d.getDate()}</div>`;
+  }
+
+  for (let d = 1; d <= lastDay.getDate(); d++) {
+    const dateStr = `${calDate.getFullYear()}-${String(calDate.getMonth()+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const hasEvent = events.some(e => e.date === dateStr);
+    const isToday = d === today.getDate() && calDate.getMonth() === today.getMonth() && calDate.getFullYear() === today.getFullYear();
+    html += `<div class="cal-day${isToday?' today':''}${hasEvent?' has-event':''}" onclick="calDayClick('${dateStr}')">${d}</div>`;
+  }
+
+  grid.innerHTML = html;
+}
+
+function renderEventsList() {
+  const list = document.getElementById('events-list');
+  const monthEvents = events.filter(e => {
+    const d = new Date(e.date);
+    return d.getMonth() === calDate.getMonth() && d.getFullYear() === calDate.getFullYear();
+  }).sort((a,b) => a.date.localeCompare(b.date));
+
+  if (!monthEvents.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">📅</div><div class="empty-text">Aucun événement ce mois</div></div>';
+    return;
+  }
+
+  list.innerHTML = monthEvents.map(e => `
+    <div class="event-item">
+      <div class="event-dot" style="background:${EVENT_COLORS[e.type]}"></div>
+      <div class="event-info">
+        <div class="event-name">${escapeHtml(e.name)}</div>
+        <div class="event-meta">
+          <span class="badge ${EVENT_BADGE[e.type]}">${EVENT_LABELS[e.type]}</span>
+          <span>${e.players} joueurs</span>
+        </div>
+      </div>
+      <div class="event-time">${formatDate(e.date)} ${e.time}</div>
+      <button class="btn btn-outline btn-sm" title="Supprimer" style="color:var(--red);border-color:var(--red)" onclick="deleteEvent(${e.id})">🗑</button>
+    </div>
+  `).join('');
+}
+
+function calPrev() { calDate.setMonth(calDate.getMonth()-1); renderCalendar(); renderEventsList(); }
+function calNext() { calDate.setMonth(calDate.getMonth()+1); renderCalendar(); renderEventsList(); }
+function calView(v, btn) {
+  document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  showToast('📅', `Vue ${v} — fonctionnalité avancée bientôt`);
+}
+
+function calDayClick(date) {
+  const dayEvents = events.filter(e => e.date === date);
+  if (dayEvents.length) showToast('📅', `${dayEvents.length} événement(s) le ${formatDate(date)}`);
+}
+
+function formatDate(d) {
+  const [y,m,day] = d.split('-');
+  const months = ['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Août','Sep','Oct','Nov','Déc'];
+  return `${parseInt(day)} ${months[parseInt(m)-1]}`;
+}
+
+function openAddEvent() { openModal('modal-add-event'); }
+
+async function addEvent() {
+  const name = document.getElementById('new-event-name').value.trim();
+  const date = document.getElementById('new-event-date').value;
+  if (!name || !date) { showToast('⚠️', 'Nom et date requis'); return; }
+  const event = {
+    name, date,
+    type: document.getElementById('new-event-type').value,
+    time: document.getElementById('new-event-time').value,
+    players: parseInt(document.getElementById('new-event-players').value) || 12,
+    notes: document.getElementById('new-event-notes').value.trim()
+  };
+  try {
+    const saved = await api('/events', { method:'POST', body:JSON.stringify(event) });
+    events.push(saved);
+    presenceData[saved.id] = {}; players.forEach(p => presenceData[saved.id][p.id] = 'unknown');
+    closeModal('modal-add-event');
+    renderCalendar(); renderEventsList(); populatePresenceEvents(); updateDashboard();
+    ['new-event-name','new-event-date','new-event-players','new-event-notes'].forEach(id => document.getElementById(id).value = '');
+    showToast('✅', `Événement "${name}" créé !`);
+  } catch (error) { showToast('❌', error.message); }
+}
+
+async function deleteEvent(id) {
+  if (!confirm('Supprimer cet événement et ses présences ?')) return;
+  try {
+    await api(`/events/${id}`, { method:'DELETE' });
+    events = events.filter(e => e.id !== id);
+    delete presenceData[id];
+    renderCalendar(); renderEventsList(); populatePresenceEvents(); updateDashboard();
+    showToast('🗑️', 'Événement supprimé');
+  } catch (error) { showToast('❌', error.message); }
+}
+
+// ─────────────────────────────────────────────
+// PRESENCE
+// ─────────────────────────────────────────────
+let presenceEventChart = null;
+
+function initPresenceEventChart() {
+  const ctx = document.getElementById('chart-presence-event')?.getContext('2d');
+  if (!ctx) return;
+  presenceEventChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Présent', 'Absent', 'Retard', 'Inconnu'],
+      datasets: [{ data: [0,0,0,12], backgroundColor: ['#22C55E','#DC2626','#F59E0B','#334155'], borderWidth: 0 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { color: '#94A3B8', font: { size: 11 }, boxWidth: 12 } } }
+    }
+  });
+}
+
+function loadPresence(eventId) {
+  if (!eventId) return;
+  if (!presenceData[eventId]) {
+    presenceData[eventId] = {};
+    players.forEach(p => { presenceData[eventId][p.id] = 'unknown'; });
+  }
+  renderPresenceList(eventId);
+  updatePresenceChart(eventId);
+}
+
+function renderPresenceList(eventId) {
+  const list = document.getElementById('presence-list');
+  const data = presenceData[eventId];
+  list.innerHTML = players.map(p => {
+    const status = data[p.id];
+    const statusLabel = { present:'Présent', absent:'Absent', late:'Retard', unknown:'Inconnu' };
+    const statusCls = { present:'status-present', absent:'status-absent', late:'', unknown:'status-unknown' };
+    return `
+      <div class="presence-card">
+        <div class="player-avatar" style="background:${p.color}22;color:${p.color};width:32px;height:32px;font-size:10px">${escapeHtml(p.pseudo.substring(0,2))}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(p.pseudo)}</div>
+          <div class="presence-status ${statusCls[status]||''}">
+            ${{present:'✅',absent:'✖',late:'⏱',unknown:'?'}[status]} ${statusLabel[status]}
+          </div>
+        </div>
+        <select class="presence-select" onchange="setPresence('${eventId}',${p.id},this.value)">
+          <option value="unknown"${status==='unknown'?' selected':''}>?</option>
+          <option value="present"${status==='present'?' selected':''}>✅</option>
+          <option value="absent"${status==='absent'?' selected':''}>✖</option>
+          <option value="late"${status==='late'?' selected':''}>⏱</option>
+        </select>
+        <label style="font-size:9px;color:var(--light);text-align:center">KILLS<br><input class="form-input" type="number" min="0" value="${killsData[eventId]?.[p.id]||0}" onchange="setKills('${eventId}',${p.id},this.value)" style="width:64px;padding:6px;text-align:center" ${status==='present'||status==='late'?'':'disabled'}></label>
+      </div>`;
+  }).join('');
+  updateCounts(eventId);
+}
+
+function setPresence(eventId, pid, status) {
+  presenceData[eventId][pid] = status;
+  if (status !== 'present' && status !== 'late') killsData[eventId][pid] = 0;
+  renderPresenceList(eventId);
+  updateCounts(eventId);
+  updatePresenceChart(eventId);
+}
+
+function setKills(eventId, pid, value) { killsData[eventId][pid] = Math.max(0, parseInt(value) || 0); }
+
+function updateCounts(eventId) {
+  const data = presenceData[eventId];
+  const counts = { present:0, absent:0, late:0, unknown:0 };
+  Object.values(data).forEach(s => counts[s]++);
+  document.getElementById('cnt-present').textContent = counts.present;
+  document.getElementById('cnt-absent').textContent = counts.absent;
+  document.getElementById('cnt-late').textContent = counts.late;
+  document.getElementById('cnt-unknown').textContent = counts.unknown;
+}
+
+function updatePresenceChart(eventId) {
+  if (!presenceEventChart) return;
+  const data = presenceData[eventId];
+  const counts = { present:0, absent:0, late:0, unknown:0 };
+  Object.values(data).forEach(s => counts[s]++);
+  presenceEventChart.data.datasets[0].data = [counts.present, counts.absent, counts.late, counts.unknown];
+  presenceEventChart.update();
+}
+
+async function savePresence() {
+  const eventId = document.getElementById('presence-event-select').value;
+  if (!eventId) { showToast('⚠️', 'Sélectionnez un événement'); return; }
+  const records = Object.entries(presenceData[eventId]).map(([player_id,status]) => ({ player_id:Number(player_id), status, kills:killsData[eventId]?.[player_id]||0 }));
+  try {
+    const result = await api(`/events/${eventId}/attendance`, { method:'PUT', body:JSON.stringify({records}) });
+    players = result.players;
+    renderPlayers(players); renderFullRanking(); updateDashboard();
+    showToast('💾', 'Présences sauvegardées avec succès !');
+  } catch (error) { showToast('❌', error.message); }
+}
+
+// ─────────────────────────────────────────────
+// RANKING
+// ─────────────────────────────────────────────
+function renderFullRanking() {
+  const el = document.getElementById('full-ranking');
+  const sorted = [...players].sort((a,b) => b.score - a.score || b.events_played - a.events_played || b.kills - a.kills);
+  el.innerHTML = sorted.map((p, i) => `
+    <div class="rank-item">
+      <div class="rank-num ${i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':''}" style="color:${i<3?'':'var(--light)'}">${i+1}</div>
+      <div class="player-avatar" style="background:${p.color}22;color:${p.color};width:32px;height:32px;font-size:10px">${escapeHtml(p.pseudo.substring(0,2))}</div>
+      <div class="rank-bar-wrap">
+        <div class="rank-bar-label">
+          <span style="font-weight:600;font-size:12px">${escapeHtml(p.pseudo)}</span>
+          <span style="color:var(--gold);font-family:'Orbitron',sans-serif;font-size:11px">${p.events_played} événements · ${p.matches} matchs · ${p.kills} kills</span>
+        </div>
+        <div class="rank-bar"><div class="rank-bar-fill" style="width:${Math.min(100,p.presence)}%"></div></div>
+      </div>
+      <span class="badge ${ROLE_COLORS[p.role]||'badge-gray'}" style="font-size:9px">${escapeHtml(p.role)}</span>
+    </div>
+  `).join('');
+  renderMonthlyMvp();
+}
+
+function renderMonthlyMvp() {
+  const el=document.getElementById('monthly-mvp'); if(!el)return;
+  const mvp=[...players].sort((a,b)=>b.monthly_score-a.monthly_score||b.monthly_events-a.monthly_events||b.monthly_kills-a.monthly_kills)[0];
+  if(!mvp||!mvp.monthly_events){el.innerHTML='<div style="font-size:30px;margin-bottom:8px">🏆</div><div style="color:var(--light);font-size:12px">Pas encore de MVP ce mois-ci</div><div style="font-size:10px;color:var(--gray2);margin-top:6px">100 pts/événement + kills (max. 30/événement)</div>';return}
+  el.innerHTML=`<div class="player-avatar" style="width:70px;height:70px;font-size:20px;border-radius:50%;border:3px solid var(--gold);background:${mvp.color}22;color:${mvp.color};margin:0 auto 12px;display:flex;align-items:center;justify-content:center">${escapeHtml(mvp.pseudo.substring(0,2))}</div><div style="font-family:'Orbitron';font-size:14px;font-weight:700;color:var(--gold)">${escapeHtml(mvp.pseudo)}</div><div style="font-size:11px;color:var(--light);margin:5px 0">${mvp.monthly_events} événements · ${mvp.monthly_events*3} matchs · ${mvp.monthly_kills} kills</div><div class="stars">★★★★★</div><div style="margin-top:12px;background:var(--dark2);border-radius:8px;padding:12px"><div style="font-size:22px;font-weight:700;color:var(--gold);font-family:'Orbitron'">${mvp.monthly_score} pts</div><div style="font-size:9px;color:var(--light);margin-top:4px">100 PAR ÉVÉNEMENT + KILLS PLAFONNÉS À 30</div></div>`;
+}
+
+// ─────────────────────────────────────────────
+// EVOLUTION
+// ─────────────────────────────────────────────
+let evoChartInstance = null;
+
+function populateEvoSelect() {
+  const sel = document.getElementById('evo-player-select');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">Sélectionner un joueur…</option>' +
+    players.map(p => `<option value="${p.id}">${escapeHtml(p.pseudo)}</option>`).join('');
+}
+
+function loadEvolution(pid) {
+  if (!pid || !evoChartInstance) return;
+  const p = players.find(x => x.id == pid);
+  if (!p) return;
+  evoChartInstance.data.datasets[0].data = [0,0,0,0,Math.max(0,p.matches-1),p.matches];
+  evoChartInstance.data.datasets[0].label = p.pseudo;
+  evoChartInstance.update();
+}
+
+function evoTab(type, btn) {
+  document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  if (evoChartInstance) {
+    const labels = { matches:'Matchs joués', presence:'Présence (%)' };
+    const colors = { matches:'#DC2626', presence:'#3B82F6' };
+    evoChartInstance.data.datasets[0].borderColor = colors[type];
+    evoChartInstance.data.datasets[0].backgroundColor = colors[type] + '20';
+    evoChartInstance.data.datasets[0].label = labels[type];
+    const selected = players.find(p => p.id == document.getElementById('evo-player-select').value);
+    if (selected) evoChartInstance.data.datasets[0].data = type === 'presence' ? [0,0,0,0,selected.presence,selected.presence] : [0,0,0,0,Math.max(0,selected.matches-1),selected.matches];
+    evoChartInstance.update();
+  }
+}
+
+function initEvoChart() {
+  const ctx = document.getElementById('chart-evolution')?.getContext('2d');
+  if (!ctx) return;
+  evoChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['Janv','Févr','Mars','Avr','Mai','Juin'],
+      datasets: [{
+        label: 'Matchs joués', data: [0,0,0,0,0,0],
+        borderColor: '#DC2626', backgroundColor: '#DC262620',
+        borderWidth: 2, tension: 0.4, fill: true, pointBackgroundColor: '#DC2626'
+      }]
+    },
+    options: { ...lineOpts('Matchs'), responsive: true, maintainAspectRatio: false }
+  });
+}
+
+// ─────────────────────────────────────────────
+// CHARTS
+// ─────────────────────────────────────────────
+const lineOpts = (label) => ({
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false } },
+  scales: {
+    x: { ticks: { color:'#94A3B8', font:{size:10} }, grid: { color:'rgba(255,255,255,0.04)' } },
+    y: { ticks: { color:'#94A3B8', font:{size:10} }, grid: { color:'rgba(255,255,255,0.04)' } }
+  }
+});
+
+function initDashboardCharts() {
+  // Presence chart
+  const ctx1 = document.getElementById('chart-presence')?.getContext('2d');
+  if (ctx1) {
+    new Chart(ctx1, {
+      type: 'bar',
+      data: {
+        labels: ['Janv','Févr','Mars','Avr','Mai','Juin'],
+        datasets: [{
+          label: 'Présence %',
+          data: [0, 0, 0, 0, 0, 0],
+          backgroundColor: 'rgba(220,38,38,0.7)', borderRadius: 6,
+          borderSkipped: false
+        }]
+      },
+      options: {
+        ...lineOpts('Présence'),
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color:'#94A3B8',font:{size:10} }, grid: { display:false } },
+          y: { ticks: { color:'#94A3B8',font:{size:10} }, grid: { color:'rgba(255,255,255,0.04)' }, max:100 }
+        }
+      }
+    });
+  }
+
+  // Matchs calculés depuis les présences
+  const ctx2 = document.getElementById('chart-kd')?.getContext('2d');
+  if (ctx2) {
+    const top6 = [...players].sort((a,b)=>b.matches-a.matches).slice(0,6);
+    new Chart(ctx2, {
+      type: 'bar',
+      data: {
+        labels: top6.map(p => p.pseudo.split('_')[0]),
+        datasets: [{
+          data: top6.map(p => p.matches),
+          backgroundColor: top6.map(p => p.color + 'BB'),
+          borderRadius: 6, borderSkipped: false
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        plugins: { legend: { display: false } },
+        responsive: true, maintainAspectRatio: false,
+        scales: {
+          x: { ticks: { color:'#94A3B8',font:{size:10} }, grid: { color:'rgba(255,255,255,0.04)' } },
+          y: { ticks: { color:'#94A3B8',font:{size:10} }, grid: { display: false } }
+        }
+      }
+    });
+  }
+}
+
+function initStatsCharts() {
+  const top8 = [...players].sort((a,b)=>b.matches-a.matches).slice(0,8);
+
+  // Matchs par joueur
+  const ctx1 = document.getElementById('chart-kd2')?.getContext('2d');
+  if (ctx1) new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: top8.map(p=>p.pseudo.split('_')[0]),
+      datasets: [{ data: top8.map(p=>p.matches), backgroundColor: top8.map(p=>p.color+'BB'), borderRadius:6, borderSkipped:false }]
+    },
+    options: { ...lineOpts(), plugins:{legend:{display:false}}, responsive:true, maintainAspectRatio:false,
+      scales:{ x:{ticks:{color:'#94A3B8',font:{size:9}},grid:{display:false}}, y:{ticks:{color:'#94A3B8',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}} } }
+  });
+
+  // Taux de présence
+  const ctx2 = document.getElementById('chart-wr')?.getContext('2d');
+  if (ctx2) new Chart(ctx2, {
+    type: 'radar',
+    data: {
+      labels: players.slice(0,6).map(p=>p.pseudo.split('_')[0]),
+      datasets: [{ data: players.slice(0,6).map(p=>p.presence), backgroundColor:'rgba(34,197,94,0.15)', borderColor:'#22C55E', borderWidth:2, pointBackgroundColor:'#22C55E' }]
+    },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{r:{ticks:{color:'#94A3B8',font:{size:9},backdropColor:'transparent'},grid:{color:'rgba(255,255,255,0.06)'},pointLabels:{color:'#94A3B8',font:{size:10}}}} }
+  });
+
+  // Matches
+  const ctx3 = document.getElementById('chart-matches')?.getContext('2d');
+  if (ctx3) new Chart(ctx3, {
+    type: 'line',
+    data: {
+      labels: ['Janv','Févr','Mars','Avr','Mai','Juin'],
+      datasets: [{ label:'Matchs', data:[0,0,0,0,0,players.reduce((sum,p)=>sum+p.matches,0)], borderColor:'#F59E0B', backgroundColor:'#F59E0B20', borderWidth:2, tension:0.4, fill:true, pointBackgroundColor:'#F59E0B' }]
+    },
+    options: { ...lineOpts(), responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}} }
+  });
+
+  // Tournaments
+  const ctx4 = document.getElementById('chart-tournaments')?.getContext('2d');
+  if (ctx4) new Chart(ctx4, {
+    type: 'doughnut',
+    data: {
+      labels: ['Victoires','Top 3','Top 10','Autres'],
+      datasets: [{ data:[0,0,0,0], backgroundColor:['#22C55E','#3B82F6','#F59E0B','#475569'], borderWidth:0 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{color:'#94A3B8',font:{size:10},boxWidth:10}}} }
+  });
+}
+
+// ─────────────────────────────────────────────
+// NOTIFICATIONS FULL
+// ─────────────────────────────────────────────
+const NOTIFS = [
+  { icon:'🎯', color:'rgba(220,38,38,0.15)', text:'Tournoi BR Régional demain à 20h00 — Confirmez votre présence', time:'Il y a 2 heures', unread:true },
+  { icon:'✅', color:'rgba(34,197,94,0.15)', text:'Une présence a été confirmée pour l\'entraînement', time:'Il y a 3 heures', unread:true },
+  { icon:'⚡', color:'rgba(245,158,11,0.15)', text:'Entraînement annulé — Lundi 24 juin, report à mercredi', time:'Hier', unread:true },
+  { icon:'📊', color:'rgba(59,130,246,0.15)', text:'Statistiques réinitialisées', time:'16/07/2025', unread:false },
+  { icon:'🏆', color:'rgba(168,85,247,0.15)', text:'Administrateur du clan : BROKMAN R><R', time:'Il y a 3 jours', unread:false },
+  { icon:'⚔️', color:'rgba(34,197,94,0.15)', text:'Match amical vs Team COBRA confirmé — Sam 28 juin 15:00', time:'Il y a 4 jours', unread:false },
+  { icon:'👤', color:'rgba(220,38,38,0.15)', text:'Les nouveaux pseudos reçoivent automatiquement R><R', time:'Il y a 5 jours', unread:false },
+];
+
+function renderNotifFull() {
+  const el = document.getElementById('notif-full-list');
+  if (!el) return;
+  el.innerHTML = NOTIFS.map(n => `
+    <div class="notif-item" style="${n.unread?'background:rgba(220,38,38,0.05);':''}border-radius:10px;margin-bottom:4px">
+      <div class="notif-icon" style="background:${n.color}">${n.icon}</div>
+      <div style="flex:1">
+        <div class="notif-text" style="${n.unread?'color:var(--white);font-weight:500;':''}">${escapeHtml(n.text)}</div>
+        <div class="notif-time">${n.time}</div>
+      </div>
+      ${n.unread?'<div style="width:6px;height:6px;background:var(--red);border-radius:50%;flex-shrink:0;margin-top:4px"></div>':''}
+    </div>
+  `).join('');
+}
+
+async function saveSettings() {
+  const payload = {
+    team_name: document.getElementById('settings-team-name').value.trim(),
+    tag: document.getElementById('settings-tag').value.trim(),
+    region: document.getElementById('settings-region').value,
+    game: document.getElementById('settings-game').value
+  };
+  if (!payload.team_name || !payload.tag) { showToast('⚠️', 'Nom et tag requis'); return; }
+  try {
+    teamSettings = await api('/settings', { method:'PUT', body:JSON.stringify(payload) });
+    applySettings();
+    showToast('💾', 'Paramètres sauvegardés');
+  } catch (error) { showToast('❌', error.message); }
+}
+
+// ─────────────────────────────────────────────
+// UI HELPERS
+// ─────────────────────────────────────────────
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+
+function toggleSidebar(open) {
+  document.getElementById('sidebar').classList.toggle('open', open);
+  document.getElementById('sidebar-overlay').classList.toggle('open', open);
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+let notifOpen = false;
+function toggleNotif() {
+  notifOpen = !notifOpen;
+  document.getElementById('notif-panel').classList.toggle('open', notifOpen);
+  if (notifOpen) document.getElementById('notif-dot').style.display = 'none';
+}
+
+document.addEventListener('click', e => {
+  if (!document.getElementById('notif-btn').contains(e.target)) {
+    notifOpen = false;
+    document.getElementById('notif-panel').classList.remove('open');
+  }
+});
+
+function showToast(icon, text, duration=3000) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `<span class="toast-icon">${icon}</span><span>${text}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity='0'; toast.style.transform='translateX(20px)'; toast.style.transition='all .3s'; setTimeout(()=>toast.remove(),300); }, duration);
+}
+</script>
+</body>
+</html>
