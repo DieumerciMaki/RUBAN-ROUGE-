@@ -327,6 +327,19 @@ class Reports(unittest.TestCase):
         self.request("alpha","GET","me",401)
         self.request("MOBUTU","GET","me",200)
 
+    def test_private_capture_head(self):
+        self.request("alpha","PUT",self.operation()+"/attendance",200,{
+            "records":[{"player_id":self.player,"status":"present"}],
+            "result_title":"Finale","screenshot_data":"data:image/png;base64,iVBORw0KGgo="})
+        image=self.request("alpha","GET","events",200)[0]["result_screenshot"]
+        with closing(server.connect()) as db:
+            db.execute("UPDATE players SET squad='TEAM APEX' WHERE id=?",(self.player,))
+            db.commit()
+        self.assertEqual(self.image_status("alpha",image),404)
+        with closing(HTTPConnection(*self.http.server_address,timeout=5)) as conn:
+            conn.request("HEAD",image,headers={"Cookie":"rr_session=alpha"})
+            self.assertEqual(conn.getresponse().status,404)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
