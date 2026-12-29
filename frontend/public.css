@@ -48,3 +48,12 @@ body :is(summary,button,input,textarea,select,a):focus-visible{outline:3px solid
 .events-choice:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:12px;color:#eee;font:600 14px var(--display)}.events-choice select{background:#151515;border:1px solid #666;color:#eee;font-size:16px;padding:11px}
 #feed-alert{color:#fcc;padding:16px;background:#261417;margin:1rem 0}#feed-alert button{color:white;background:#92212a;cursor:pointer;border:none;padding:12px}
 @media(max-width:680px){.recruit-form :is(input,select,textarea),.roster-controls select,.roster-search input{font-size:16px}}
+.cashout{margin-top:42px;background:linear-gradient(110deg,#201012,#141416 55%);border:1px solid #403437;border-left:3px solid var(--red);padding:clamp(18px,4vw,42px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:28px;align-items:center}
+.cashout h3{font:700 clamp(25px,4vw,42px) var(--display);margin:10px 0}
+.cashout p,.cashout a,.cashout output{font-size:14px;line-height:1.6;color:#ddd}
+.cashout a{color:#ff8b8e;text-decoration:underline}
+.cashout form,.cashout label{display:grid;gap:12px;font:600 14px var(--display);min-width:0}
+.cashout form>div{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cashout input{padding:10px;width:100%;min-width:0;font:700 20px var(--display);color:white;background:#080809;border:1px solid #68484a}
+.cashout progress{width:100%;accent-color:var(--red)}
+.cashout button{justify-self:start;padding:12px;color:white;border:1px solid #72595d;background:transparent;cursor:pointer}

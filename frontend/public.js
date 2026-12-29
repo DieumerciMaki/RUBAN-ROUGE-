@@ -1,7 +1,25 @@
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
 const escapeHtml=value=>String(value??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
-
+// Calcul local : aucune synchronisation avec le compte en jeu.
+const plan=$('#deposit-plan');
+function previewDeposit(){
+  const {banked,held}=plan.elements;
+  const bar=$('progress',plan), text=$('output',plan);
+  if(!banked.validity.valid||!held.validity.valid){
+    bar.value=0;
+    text.textContent='Entre des nombres entiers (0 à 100 déposées, 0 à 999 en poche).';
+    return;
+  }
+  const deposit=banked.valueAsNumber, pocket=held.valueAsNumber;
+  bar.value=Math.min(100,deposit+pocket);
+  text.textContent=deposit===100?'Objectif atteint.':bar.value===100?
+    'Dépose maintenant : il ne te manque que '+(100-deposit)+' pièce(s) pour gagner.':
+    'Après dépôt : '+bar.value+'/100 · Encore '+(100-bar.value)+' pièce(s) à trouver et déposer.';
+}
+plan.addEventListener('submit',event=>event.preventDefault());
+plan.addEventListener('input',previewDeposit);
+plan.addEventListener('reset',()=>queueMicrotask(previewDeposit));
 document.getElementById('year').textContent=new Date().getFullYear();
 
 const menuButton=$('.menu-toggle');
