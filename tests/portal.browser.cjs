@@ -104,3 +104,12 @@ test('audit pagination reveals older events without duplicates', async t => {
   assert.equal(await p.locator('.audit-row').count(),13);
   assert.equal(await p.isVisible('#more-logs'),false);
 });
+
+test('candidate filters combine status and multiplayer division', async t => {
+  const p = await portal(t);
+  await view(p,'recruitment');
+  await p.selectOption('#candidate-division','MP');
+  assert.equal(await p.locator('.candidate-row').count(),1);
+  await p.click('[data-filter=rejected]');
+  assert.equal(await p.locator('.candidate-row').count(),0);
+});
