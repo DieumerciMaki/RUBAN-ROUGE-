@@ -8,3 +8,7 @@
 #roster-board [hidden], #ops-board [hidden] {display:none}
 .rr-player-link {color:inherit; font:inherit; text-align:left; border:0; background:none; padding:0; cursor:pointer; text-decoration:underline; text-decoration-color:var(--r); text-underline-offset:3px}
 .rr-player-link:hover {color:var(--r)}
+.ops-board .operation-result {flex-wrap:wrap}
+.rr-op-links {flex:1 0 100%; display:flex; gap:8px; padding-bottom:12px; flex-wrap:wrap}
+.rr-op-links:empty {display:none}
+.rr-op-links button {font:600 11px var(--body); min-height:36px}

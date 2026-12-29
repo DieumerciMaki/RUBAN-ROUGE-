@@ -94,6 +94,23 @@ function enhanceOperations() {
   const search = toolSearch(bar, 'Rechercher une opération ou une équipe');
   const byId = new Map(state.events.map(event => [String(event.id),event]));
   const eventOf = row => byId.get($('[data-event-detail]',row).dataset.eventDetail);
+  for (const row of rows) {
+    const event = eventOf(row);
+    const actions = document.createElement('div');
+    actions.className = 'rr-op-links';
+    row.append(actions);
+    if (canWrite() && !event.report_submitted_at) {
+      const report = document.createElement('button');
+      report.className = 'rr-tool';
+      report.textContent = 'Remplir le rapport';
+      report.onclick = () => {
+        $('#attendance-event').value = String(event.id);
+        navigate('attendance');
+        $('#result-title').focus();
+      };
+      actions.append(report);
+    }
+  }
   const filter = toolSelect(bar, 'État du rapport', {
     all: 'Tous les rapports', open: 'À remplir', sent: 'Internes', public: 'Publiés'
   });
