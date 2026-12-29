@@ -1,0 +1,8 @@
+.rr-tools {display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:16px 0; color:#ddd; font:500 12px var(--body)}
+.rr-tools :is(input,select,button), .rr-tool {min-width:0; max-width:100%; min-height:42px; padding:10px 14px; background:#141416; color:#eee; border:1px solid #353539; font:inherit}
+.rr-tools input {flex:1 1 210px}
+.rr-tools output {font-variant-numeric:tabular-nums; color:#bbb}
+.rr-tools :is(input,select,button):focus-visible, .rr-tool:focus-visible {outline:2px solid var(--r)}
+.rr-tools button,.rr-tool {cursor:pointer}
+.rr-tools button:hover,.rr-tool:hover {border-color:var(--r)}
+#roster-board [hidden], #ops-board [hidden] {display:none}
