@@ -174,6 +174,9 @@ function enhanceMatch() {
   }
   const field = (card, key) => $('[data-field="' + key + '"]', card);
   const played = card => ['present','late'].includes(field(card,'status').value);
+  const search = toolSearch(bar, 'Retrouver un joueur');
+  // On conserve les cartes dans le DOM pour enregistrer aussi les joueurs masqués.
+  const refilter = toolFilter(search, cards);
   const totals = document.createElement('output');
   bar.append(totals);
   const warning = document.createElement('span');
