@@ -180,7 +180,12 @@ function renderResults(){
 }
 
 function category(person){if((person.division||'').toUpperCase()==='BR')return 'br';if((person.division||'').toUpperCase()==='MJ')return 'mp';const role=(person.role||'').toLowerCase();if(/battle|\bbr\b/.test(role))return 'br';if(/multi|\bmj\b|\bmp\b|slayer|sniper|flex|support|igl/.test(role))return 'mp';return 'member'}
-function initials(name){return name.replace(/\s*R><R\s*$/i,'').split(/\s+/).map(part=>part[0]).join('').slice(0,2).toUpperCase()||'RR'}
+function initials(name){
+  const parts=name.replace(/\s*R><R\s*$/i,'').trim().split(/\s+/).slice(0,2);
+  // Un emoji ou une lettre accentuée peut occuper plusieurs unités UTF-16.
+  const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('fr'):null;
+  return parts.map(part=>segmenter?[...segmenter.segment(part)][0]?.segment:Array.from(part)[0]).join('').toUpperCase()||'RR';
+}
 // Uniformiser les accents pour que « equipe » retrouve aussi « Équipe ».
 const searchable=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const search=$('#roster-search');
