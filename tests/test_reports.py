@@ -79,6 +79,13 @@ class Reports(unittest.TestCase):
         self.submit(path, 400, won=2)
         self.submit(path, kills=9, won=1)
 
+    def test_absent_players_cannot_score(self):
+        path = self.operation()
+        for status in ("absent", "unknown", "missing"):
+            self.request("alpha","PUT",path + "/attendance",400,{
+                "result_title":"Match","records":[{"player_id":self.player,"status":status,"kills":2}]})
+        self.submit(path, kills=2)
+
     def test_publication_requires_separate_admin_action(self):
         event = self.request("alpha", "POST", "events", 201,
                              {"name": "Finale", "date": "2026-01-01", "squad": "TEAM APEX"})

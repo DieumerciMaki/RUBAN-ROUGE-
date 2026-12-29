@@ -548,8 +548,13 @@ class AppHandler(SimpleHTTPRequestHandler):
                     valid_players=db.execute(f"SELECT COUNT(*) FROM players WHERE division=? AND squad=? AND id IN ({placeholders})",(event["division"],event["squad"],*player_ids)).fetchone()[0]
                     if valid_players!=len(set(player_ids)):return self.json_response({"error":"Le rapport contient un joueur d’une autre équipe."},403)
                     fields=("kills","deaths","assists","damage","objective_score","placement","survival_seconds","revives","won","is_mvp")
+                    # Toutes les lignes sont vérifiées avant de créer le fichier de capture.
                     payload=[]
                     for r in records:
+                        if r.get("status") not in ("present","late","absent","unknown"):
+                            return self.json_response({"error":"Présence non reconnue."},400)
+                        if r["status"] in ("absent","unknown") and any(r.get(key) for key in fields):
+                            return self.json_response({"error":"Seuls les joueurs présents ou en retard peuvent avoir des statistiques."},400)
                         for field in fields:
                             value = r.get(field,0)
                             limit = 1 if field in {"won","is_mvp"} else 2147483647
