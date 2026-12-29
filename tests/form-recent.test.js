@@ -45,3 +45,10 @@ test('La sélection reste stable sur les deux fenêtres de matchs',()=>{
   period.value='10'; period.change();
   assert.match(detail.children[0].textContent,/Tour 7/);
 });
+
+test('Le minimum des morts tient compte des parties sans décès',()=>{
+  const {metric,summary,bars}=chart([{deaths:5},{deaths:0}]);
+  metric.value='deaths';metric.change();
+  assert.match(summary.textContent,/Moyenne 2,5 · Minimum 0/);
+  assert.equal(bars.children[1].children[1].style.height,'0px');
+});
