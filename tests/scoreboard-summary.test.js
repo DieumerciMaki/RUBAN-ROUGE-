@@ -55,3 +55,12 @@ test('Le KDA tient compte des assistances et conserve un différentiel négatif'
   assert.equal(score.kda,2);
   assert.equal(score.differential,-2);
 });
+
+test('La survie s’affiche en minutes et secondes uniquement si mesurée en BR',()=>{
+  const rows=[{...players[0],survival_seconds:61,placement:2}];
+  assert.equal(context.scoreboardDuration(60),'1m 00s');
+  assert.match(context.scoreboardSummary({...event,division:'BR'},rows),/Top 2.*Survie 1m 01s/);
+  assert.doesNotMatch(context.scoreboardSummary(event,rows),/Survie/);
+  rows[0].survival_seconds=0;
+  assert.doesNotMatch(context.scoreboardSummary({...event,division:'BR'},rows),/Survie/);
+});
