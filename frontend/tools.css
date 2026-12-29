@@ -14,4 +14,5 @@
 .rr-op-links button {font:600 11px var(--body); min-height:36px}
 #attendance-board-tools output {padding:10px 12px; background:#201315; border-left:2px solid var(--r); color:#eee; font-variant-numeric:tabular-nums}
 .attendance-card.rr-inconsistent {outline:1px solid #f49b54}
+.rr-tools progress {accent-color:var(--r);width:100%;height:6px}
 .rr-tools [role=alert]:not(:empty) {color:#ffc397; flex-basis:100%}

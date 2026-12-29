@@ -188,12 +188,18 @@ function enhanceMatch() {
   });
   mode.onchange = refilter;
   const totals = document.createElement('output');
+  const progress = document.createElement('progress');
+  progress.max = cards.length;
+  progress.setAttribute('aria-label', 'Présences renseignées');
+  bar.append(progress);
   bar.append(totals);
   const warning = document.createElement('span');
   warning.setAttribute('role','alert');
   bar.append(warning);
   function update() {
     const active = cards.filter(played);
+    progress.value = cards.filter(card => field(card,'status').value !== 'unknown').length;
+    progress.title = progress.value + ' / ' + cards.length + ' présences renseignées';
     // Une ligne non jouée serait exclue des statistiques même si elle contient des kills.
     if (!field(cards[0],'status').disabled) {
       const invalid = cards.filter(card => {
@@ -211,7 +217,7 @@ function enhanceMatch() {
       save.title = warning.textContent;
     }
     const sum = key => active.reduce((n, card) => n + Number(field(card,key).value), 0);
-    totals.textContent = active.length + ' / ' + cards.length + ' en jeu · ' +
+    totals.textContent = progress.title + ' · ' + active.length + ' en jeu · ' +
       sum('kills') + ' élim. · ' + sum('deaths') + ' morts · ' + sum('assists') + ' assist.';
     const mvp = active.find(card => field(card,'is_mvp').checked);
     // Les champs dépendent du mode de la rencontre.
