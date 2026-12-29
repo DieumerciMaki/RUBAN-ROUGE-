@@ -498,6 +498,10 @@ class AppHandler(SimpleHTTPRequestHandler):
                 if p == ["api","admin","player-accounts"]:
                     user=self.require(db,{"admin","vice_captain"})
                     if not user:return
+                    # JSON null ne doit jamais devenir un identifiant ou un mot de passe.
+                    if any(not isinstance(data.get(field),str) or not data[field].strip()
+                           for field in ("pseudo","uid","username","password")):
+                        return self.json_response({"error":"Pseudo, UID, identifiant et mot de passe requis."},400)
                     username=str(data.get("username","")).strip(); password=str(data.get("password","")); pseudo=canonical_pseudo(data.get("pseudo"))
                     # Un compte ordinaire ne doit jamais porter l’identité de l’administrateur suprême.
                     if username.upper()=="MOBUTU":

@@ -180,6 +180,11 @@ class Reports(unittest.TestCase):
         self.request("MOBUTU","PUT",f"players/{self.player}",409,
                      {"division":"BR","squad":"ÉQUIPE SPÉCIALE BR"})
 
+    def test_credential_types(self):
+        account={"pseudo":"Beta","uid":"two","username":"beta","password":"sample-only"}
+        for key,value in (("password"," "*10),("password",12345678),("username",None),("uid",None)):
+            self.request("alpha","POST","admin/player-accounts",400,{**account,key:value})
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
