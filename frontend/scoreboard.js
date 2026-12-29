@@ -1,3 +1,7 @@
+function scoreboardDuration(s) {
+  return Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's';
+}
+
 function scoreboardSummary(event, rows, personalId) {
   // Ne jamais inclure les autres joueurs dans une copie du score individuel.
   const individual = personalId != null;
@@ -12,7 +16,8 @@ function scoreboardSummary(event, rows, personalId) {
     ...selected.map(r => (r.is_mvp ? '★ MVP ' : '') + r.name + ' · ' +
       [r.kills, r.deaths, r.assists].join('/') + ' K/M/A · ' +
       (event.division === 'BR'
-        ? [r.placement && 'Top ' + r.placement, r.damage + ' dégâts', r.revives + (r.revives===1?' sauvetage':' sauvetages')].filter(Boolean).join(' · ')
+        ? [r.placement && 'Top ' + r.placement, r.damage + ' dégâts', r.revives + (r.revives===1?' sauvetage':' sauvetages'),
+           r.survival_seconds && 'Survie ' + scoreboardDuration(r.survival_seconds)].filter(Boolean).join(' · ')
         : r.objective_score + ' pts objectif'))
   ].join('\n');
 }
@@ -40,7 +45,6 @@ function renderScoreboard(root, event, state) {
   if (!rows.length) return;
   const percent = new Intl.NumberFormat('fr-FR', {style: 'percent', maximumFractionDigits: 1});
 
-  const duration = s => Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's';
   const columns = [
     ['name', 'Joueur'], ['kills', 'Kills'], ['deaths', 'Morts'], ['assists', 'Assists'],
     ['kd', 'K/D', n => n.toFixed(2)],
@@ -49,7 +53,7 @@ function renderScoreboard(root, event, state) {
     ['share', 'Part des kills', n => percent.format(n)],
     ['won','Victoire', won => won ? 'Oui' : '—'],
     ...(event.division === 'BR'
-      ? [['placement', 'Place'], ['damage', 'Dégâts'], ['revives', 'Sauvetages'], ['survival_seconds', 'Survie', duration]]
+      ? [['placement', 'Place'], ['damage', 'Dégâts'], ['revives', 'Sauvetages'], ['survival_seconds', 'Survie', scoreboardDuration]]
       : [['objective_score', 'Objectif']])
   ];
   function add(parent, tag, text, className) {
