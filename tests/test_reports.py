@@ -85,6 +85,10 @@ class Reports(unittest.TestCase):
         self.submit(self.operation(),player_id=player["id"])
         self.request("alpha","DELETE",f"players/{player['id']}",409)
 
+    def test_rename_actor(self):
+        player = self.request("alpha","PUT",f"players/{self.player}",200,{"pseudo":"Bravo"})
+        self.assertEqual(self.request("alpha","GET","me",200)["display_name"],player["pseudo"])
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

@@ -565,7 +565,10 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if not is_supreme(user) and (current["division"]!=user["division"] or current["squad"]!=user["squad"]):return self.json_response({"error":"Ce joueur appartient à une autre équipe."},403)
                     m={**dict(current),**data}
                     if not is_supreme(user):m["division"]=user["division"];m["squad"]=user["squad"]
-                    db.execute("UPDATE players SET pseudo=?,uid=?,role=?,level=?,nat=?,color=?,division=?,squad=? WHERE id=?",(canonical_pseudo(m["pseudo"]),m["uid"],m["role"],int(m["level"]),m["nat"],m["color"],m.get("division","MJ"),m.get("squad","TEAM APEX"),pid));audit(db,user,"player.updated","player",m["pseudo"],m.get("squad",""));db.commit();return self.json_response(player_by_id(db,pid))
+                    db.execute("UPDATE players SET pseudo=?,uid=?,role=?,level=?,nat=?,color=?,division=?,squad=? WHERE id=?",(canonical_pseudo(m["pseudo"]),m["uid"],m["role"],int(m["level"]),m["nat"],m["color"],m.get("division","MJ"),m.get("squad","TEAM APEX"),pid))
+                    # Le nom public et le nom du portail partagent le même suffixe.
+                    db.execute("UPDATE users SET display_name=? WHERE player_id=?",(canonical_pseudo(m["pseudo"]),pid))
+                    audit(db,user,"player.updated","player",m["pseudo"],m.get("squad",""));db.commit();return self.json_response(player_by_id(db,pid))
                 if len(p)==4 and p[1]=="events" and p[3]=="attendance":
                     eid=int(p[2]);records=data.get("records",[])
                     db.execute("BEGIN IMMEDIATE")
