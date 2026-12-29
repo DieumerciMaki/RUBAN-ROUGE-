@@ -265,3 +265,13 @@ test('supreme admin can review only submitted results for publication', async t 
   await p.evaluate(()=>showEventStats(3));
   assert.equal(await p.isVisible('[data-publish-event]'),true);
 });
+
+test('publication failure leaves a retryable action and visible feedback', async t => {
+  const p = await portal(t);
+  await p.evaluate(()=>showEventStats(3));
+  p.once('dialog',d=>d.accept());
+  await p.click('[data-publish-event]');
+  await p.waitForSelector('#event-stats-dialog [role=alert]');
+  assert.equal(await p.isEnabled('[data-publish-event]'),true);
+  assert.match(await p.innerText('#event-stats-dialog [role=alert]'),/Route inconnue/);
+});
