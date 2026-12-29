@@ -76,6 +76,15 @@ async function loadPublicData(){
 
 // La délégation reste active même après une actualisation du palmarès.
 const viewer=$('#capture-viewer');
+// Les erreurs de chargement des images ne remontent pas en phase de propagation.
+$('#public-results').addEventListener('error',e=>{
+  if(!e.target.matches('.result-media img'))return;
+  const fallback=document.createElement('div');
+  fallback.className='result-monogram';
+  fallback.textContent='R><R';
+  $('.view-capture',e.target.parentElement)?.remove();
+  e.target.replaceWith(fallback);
+},true);
 $('#public-results').addEventListener('click',event=>{
   const trigger=event.target.closest('.view-capture');
   if(!trigger)return;
