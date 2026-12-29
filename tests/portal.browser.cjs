@@ -256,3 +256,12 @@ test('captain cannot publish internal results', async t => {
   await p.evaluate(()=>showEventStats(3));
   assert.equal(await p.locator('[data-publish-event]').count(),0);
 });
+
+test('supreme admin can review only submitted results for publication', async t => {
+  const p = await portal(t);
+  await p.evaluate(()=>showEventStats(1));
+  assert.equal(await p.locator('[data-publish-event]').count(),0);
+  await p.keyboard.press('Escape');
+  await p.evaluate(()=>showEventStats(3));
+  assert.equal(await p.isVisible('[data-publish-event]'),true);
+});
