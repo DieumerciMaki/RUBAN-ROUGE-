@@ -473,6 +473,9 @@ class AppHandler(SimpleHTTPRequestHandler):
                     user=self.require(db,{"admin","vice_captain"})
                     if not user:return
                     username=str(data.get("username","")).strip(); password=str(data.get("password","")); pseudo=canonical_pseudo(data.get("pseudo"))
+                    # Un compte ordinaire ne doit jamais porter l’identité de l’administrateur suprême.
+                    if username.upper()=="MOBUTU":
+                        return self.json_response({"error":"Identifiant réservé."},409)
                     uid=str(data.get("uid","")).strip(); division=str(data.get("division","MJ")).upper(); squad=str(data.get("squad","TEAM APEX")).upper()
                     if not is_supreme(user):division=user["division"];squad=user["squad"]
                     if len(username)<3 or len(password)<8 or not uid:return self.json_response({"error":"Identifiant, mot de passe (8 caractères), pseudo et UID requis"},400)

@@ -120,6 +120,11 @@ class Reports(unittest.TestCase):
         with closing(server.connect()) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM sessions").fetchone()[0],2)
 
+    def test_reserved_identity(self):
+        self.request("alpha","POST","admin/player-accounts",409,{"username":"mobutu","pseudo":"Test",
+            "uid":"two","password":"test-only-123"})
+        self.assertEqual(len(self.request("alpha","GET","players",200)),1)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
