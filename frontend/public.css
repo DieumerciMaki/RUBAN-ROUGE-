@@ -45,3 +45,4 @@ body :is(summary,button,input,textarea,select,a):focus-visible{outline:3px solid
 .result-copy,.result-stats>div{min-width:0;overflow-wrap:anywhere}.result-media>span{max-width:calc(100% - 44px)}
 .event-row div{min-width:0;overflow-wrap:anywhere}.event-row time{color:#bbb;font-variant-numeric:tabular-nums}
 #feed-alert{color:#fcc;padding:16px;background:#261417;margin:1rem 0}#feed-alert button{color:white;background:#92212a;cursor:pointer;border:none;padding:12px}
+@media(max-width:680px){.recruit-form :is(input,select,textarea),.roster-controls select,.roster-search input{font-size:16px}}
