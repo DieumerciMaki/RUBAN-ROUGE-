@@ -57,3 +57,10 @@ body :is(summary,button,input,textarea,select,a):focus-visible{outline:3px solid
 .cashout input{padding:10px;width:100%;min-width:0;font:700 20px var(--display);color:white;background:#080809;border:1px solid #68484a}
 .cashout progress{width:100%;accent-color:var(--red)}
 .cashout button{justify-self:start;padding:12px;color:white;border:1px solid #72595d;background:transparent;cursor:pointer}
+#lobby-check select{padding:10px;max-width:100%;background:#080809;color:white;font:600 16px var(--display);border:1px solid #68484a}
+#lobby-check .lobby-option{display:flex;align-items:center;min-height:42px}
+#lobby-check [type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
+#lobby-check fieldset{border:1px solid #68484a;padding:10px;min-width:0}
+#lobby-check output{white-space:pre-line}
+#lobby-check output:empty{display:none}
+#lobby-check output[data-ok=true]{color:#a3ecaf}

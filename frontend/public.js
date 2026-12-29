@@ -21,6 +21,41 @@ plan.addEventListener('submit',event=>event.preventDefault());
 plan.addEventListener('input',previewDeposit);
 plan.addEventListener('reset',()=>setTimeout(previewDeposit,0));
 document.getElementById('year').textContent=new Date().getFullYear();
+// Le temps de jeu s’applique au match en Point stratégique et à la manche ailleurs.
+const lobby=$('#lobby-check');
+const rules={hp:[250,600],ct:[3,90],sd:[9,120]};
+const fields=lobby.elements;
+const outcome=$('output',lobby);
+function configureLobby(){
+  const mode=fields.mode.value;
+  $('#score-label').textContent=mode==='hp'?'Score limite':'Manches gagnantes';
+  $('#time-label').textContent=mode==='hp'?'Durée (s)':'Manche (s)';
+  const extra=$('fieldset',lobby);
+  extra.hidden=extra.disabled=mode!=='sd';
+  fields.cap.required=mode==='sd';
+  outcome.textContent='';
+}
+fields.mode.onchange=()=>{
+  fields.score.value=fields.seconds.value=fields.cap.value='';
+  fields.overtime.checked=false;
+  configureLobby();
+};
+configureLobby();
+lobby.oninput=()=>{outcome.textContent=''};
+lobby.onsubmit=e=>{
+  e.preventDefault();
+  const mode=fields.mode.value;
+  const [score,seconds]=rules[mode], changes=[];
+  if(fields.score.valueAsNumber!==score)changes.push($('#score-label').textContent+' → '+score);
+  if(fields.seconds.valueAsNumber!==seconds)changes.push($('#time-label').textContent+' → '+seconds);
+  if(!fields.invites.checked)changes.push('Autorise les invitations.');
+  if(mode==='sd'){
+    if(!fields.overtime.checked)changes.push('Active les prolongations.');
+    if(fields.cap.valueAsNumber!==20)changes.push('Plafond des prolongations → 20');
+  }
+  outcome.dataset.ok=String(!changes.length);
+  outcome.textContent=changes.length?'À corriger\n'+changes.join('\n'):'Réglages saisis conformes pour ce mode.';
+};
 
 const menuButton=$('.menu-toggle');
 const mobileNav=$('.mobile-nav');
