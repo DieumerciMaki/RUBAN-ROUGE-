@@ -145,3 +145,13 @@ test('new account secrets are cleared after cancellation', async t => {
   await p.keyboard.press('Escape');
   await p.waitForFunction(()=>document.querySelector('#player-form [name=password]').value==='');
 });
+
+test('BR event scheduling hides MJ rules and limits squads', async t => {
+  const p = await portal(t);
+  await p.evaluate(()=>document.querySelector('#event-dialog').showModal());
+  await p.selectOption('#event-division','BR');
+  assert.equal(await p.locator('#event-squad option').count(),1);
+  assert.equal(await p.isVisible('#mj-rules'),false);
+  await p.selectOption('#event-division','MJ');
+  assert.equal(await p.locator('#event-squad option').count(),4);
+});
