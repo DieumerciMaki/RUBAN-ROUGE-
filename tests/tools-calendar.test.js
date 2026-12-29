@@ -36,3 +36,11 @@ test('Le planning écarte les rapports clos et ne modifie pas les données origi
   assert.deepEqual(Array.from(sorted,e=>e.id),[3,1,4]);
   assert.equal(events[0].id,4);
 });
+
+test('Le résumé de planning et le calendrier n’exposent pas les données privées',()=>{
+  const fixtures=[{...event,notes:'SECRET',result_summary:'INTERNE',result_screenshot:'CAPTURE',name:'Finale'}];
+  const message=context.fixtureMessage(fixtures);
+  assert.equal(message,'05/12/2026 · 14:20 · ALPHA · Finale');
+  assert.doesNotMatch(message+context.operationCalendar(fixtures,15),/SECRET|INTERNE|CAPTURE/);
+  assert.equal(context.fixtureMessage([]),'');
+});
