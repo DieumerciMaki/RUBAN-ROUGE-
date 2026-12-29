@@ -311,6 +311,11 @@ class Reports(unittest.TestCase):
         self.assertEqual(logged_in["access_role"],"member")
         self.assertEqual(logged_in["player_id"],created["player"]["id"])
 
+    def test_signup_disabled(self):
+        self.request("","POST","auth/register",403,{"username":"candidate","password":"fixture-password"})
+        self.assertEqual(self.request("MOBUTU","GET","account-requests",200),[])
+        self.assertEqual(len(self.request("MOBUTU","GET","users",200)),2)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
