@@ -56,6 +56,19 @@ function enhanceRoster() {
   const players = new Map(activePlayers().map(p => [p.pseudo, p]));
   const name = row => $('.roster-name', row).textContent;
   const rate = row => Number(players.get(name(row))?.presence || 0);
+  if (canWrite()) for (const row of rows) {
+    const player = players.get(name(row));
+    if (!player) continue;
+    const link = document.createElement('button');
+    link.className = 'rr-player-link';
+    link.textContent = player.pseudo;
+    link.title = 'Voir les performances';
+    link.onclick = () => {
+      $('#performance-player').value = String(player.id);
+      navigate('performance');
+    };
+    $('.roster-name',row).replaceChildren(link);
+  }
   sort.onchange = () => {
     for (const section of $('.squad-section', board)) {
       const members = rows.filter(row => section.contains(row));

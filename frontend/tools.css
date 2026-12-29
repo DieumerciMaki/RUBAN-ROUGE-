@@ -6,3 +6,5 @@
 .rr-tools button,.rr-tool {cursor:pointer}
 .rr-tools button:hover,.rr-tool:hover {border-color:var(--r)}
 #roster-board [hidden], #ops-board [hidden] {display:none}
+.rr-player-link {color:inherit; font:inherit; text-align:left; border:0; background:none; padding:0; cursor:pointer; text-decoration:underline; text-decoration-color:var(--r); text-underline-offset:3px}
+.rr-player-link:hover {color:var(--r)}
