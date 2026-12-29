@@ -87,3 +87,11 @@ test('account lookup ignores casing and clears cleanly', async t => {
   await p.fill('#account-find','');
   assert.equal(await p.locator('.account-line:visible').count(),2);
 });
+
+test('cancelling a role change keeps the original permission', async t => {
+  const p = await portal(t);
+  await view(p,'administration');
+  p.once('dialog',d=>d.dismiss());
+  await p.selectOption('[data-user="2"]','admin');
+  assert.equal(await p.inputValue('[data-user="2"]'),'member');
+});
