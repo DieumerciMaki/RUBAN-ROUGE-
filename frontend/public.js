@@ -306,7 +306,7 @@ function renderEvents(){
     $('#event-list').textContent='Aucune opération prévue pour cette division.';
     return;
   }
-  $('#event-list').innerHTML=fixtures.map((event,index)=>{const date=new Date(`${event.date}T${event.time||'00:00'}`);return `<div class="event-row"><span>${String(index+1).padStart(2,'0')}</span><div><small>${date.toDateString()===now.toDateString()?'AUJOURD’HUI · ':''}${escapeHtml(labels[event.type]||event.type)}${event.squad?' · '+escapeHtml(event.squad):''}</small><strong>${escapeHtml(event.name)}</strong></div><time datetime="${escapeHtml(event.date)}T${escapeHtml(event.time||'00:00')}">${new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',year:'numeric'}).format(date)} · ${escapeHtml(event.time||'—')}</time></div>`}).join('')
+  $('#event-list').innerHTML=fixtures.map((event,index)=>{const date=new Date(`${event.date}T${event.time||'00:00'}`);return `<div class="event-row"><span>${String(index+1).padStart(2,'0')}</span><div><small>${date.toDateString()===now.toDateString()?'AUJOURD’HUI · ':''}${escapeHtml(labels[event.type]||event.type)}${event.squad?' · '+escapeHtml(event.squad):''}</small><strong>${escapeHtml(event.name)}</strong></div><time datetime="${escapeHtml(event.date)}T${escapeHtml(event.time||'00:00')}">${Number.isNaN(date.getTime())?'Date à confirmer':date.toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'})} · ${escapeHtml(event.time||'—')}</time></div>`}).join('')
 }
 const division=$('#recruit-form select[name="division"]');
 function suggestRoles(){
