@@ -133,8 +133,20 @@ $('[data-division]').forEach(link=>link.addEventListener('click',()=>{
 }));
 suggestRoles();
 
+// Un champ ne contenant que des espaces satisfait « required » mais pas le serveur.
+for(const field of $('#recruit-form input[name][required]')){
+  field.addEventListener('input',()=>field.setCustomValidity(''));
+}
 $('#recruit-form').addEventListener('submit',async event=>{
-  event.preventDefault();const form=event.currentTarget;const button=$('.submit-btn',form);const status=$('#form-status');status.className='form-status';status.textContent='Transmission en cours…';button.disabled=true;
+  event.preventDefault();const form=event.currentTarget;const button=$('.submit-btn',form);
+  if(button.disabled)return;
+  for(const field of $('input[name][required]',form)){
+    if(field.value.trim())continue;
+    field.setCustomValidity('Merci de renseigner ce champ.');
+    field.reportValidity();
+    return;
+  }
+  const status=$('#form-status');status.className='form-status';status.textContent='Transmission en cours…';button.disabled=true;
   try{const payload=Object.fromEntries(new FormData(form));const response=await fetch('/api/public/applications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.error||'Envoi impossible');status.textContent=data.message;form.reset()}
   catch(error){status.classList.add('error');status.textContent=error.message}
   finally{button.disabled=false}
