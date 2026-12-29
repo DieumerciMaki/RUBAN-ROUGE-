@@ -120,3 +120,11 @@ test('candidate messages render as text rather than HTML', async t => {
   assert.equal(await p.locator('#candidate-board img').count(),0);
   assert.match(await p.innerText('#candidate-board'),/<img src=x/);
 });
+
+test('WhatsApp links exclude Discord handles', async t => {
+  const p = await portal(t);
+  await view(p,'recruitment');
+  const links=p.locator('#candidate-board a');
+  assert.equal(await links.count(),1);
+  assert.equal(await links.first().getAttribute('href'),'https://wa.me/12025550142');
+});
