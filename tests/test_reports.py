@@ -355,6 +355,20 @@ class Reports(unittest.TestCase):
         self.assertEqual([p["pseudo"] for p in roster],["TA"])
         self.assertEqual(set(roster[0]),{"pseudo","role","color","nat","division","squad"})
 
+    def test_simultaneous_reports(self):
+        from concurrent.futures import ThreadPoolExecutor
+        path=self.operation()
+        def send(kills):
+            with closing(HTTPConnection(*self.http.server_address,timeout=10)) as conn:
+                body={"records":[{"player_id":self.player,"status":"present","kills":kills}],
+                      "result_title":str(kills)}
+                conn.request("PUT","/api/"+path+"/attendance",json.dumps(body),{"Cookie":"rr_session=alpha"})
+                return conn.getresponse().status
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sorted(pool.map(send,[4,8])),[200,409])
+        boot=self.request("alpha","GET","bootstrap",200)
+        self.assertEqual(str(boot["attendance"][0]["kills"]),boot["events"][0]["result_title"])
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
