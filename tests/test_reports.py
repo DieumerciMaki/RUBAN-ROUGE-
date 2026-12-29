@@ -255,6 +255,17 @@ class Reports(unittest.TestCase):
         player=self.request("MOBUTU","GET","me",200)["player_id"]
         self.request("alpha","PUT",f"players/{player}",403,{"pseudo":"Fake"})
 
+    def test_cookie_policy(self):
+        with closing(HTTPConnection(*self.http.server_address,timeout=5)) as conn:
+            conn.request("POST","/api/auth/login",json.dumps({"username":"mobutu","password":"test-fixture-only"}))
+            response=conn.getresponse()
+            self.assertEqual(response.status,200)
+            cookie=server.SimpleCookie(response.getheader("Set-Cookie"))["rr_session"]
+            self.assertTrue(cookie["httponly"])
+            self.assertEqual(cookie["samesite"],"Strict")
+            self.assertEqual(int(cookie["max-age"]),server.SESSION_HOURS*3600)
+            self.assertNotIn("password_hash",json.load(response))
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
