@@ -141,6 +141,11 @@ class Reports(unittest.TestCase):
         data=self.request("alpha","POST","events",400,["Match"])
         self.assertEqual(data["error"],"Objet JSON attendu.")
 
+    def test_oversize(self):
+        with closing(HTTPConnection(*self.http.server_address,timeout=5)) as conn:
+            conn.request("POST","/api/events",headers={"Content-Length":"99999999"})
+            self.assertEqual(conn.getresponse().status,400)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

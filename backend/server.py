@@ -287,6 +287,10 @@ class AppHandler(SimpleHTTPRequestHandler):
 
     def read_json(self):
         length = int(self.headers.get("Content-Length", "0"))
+        # Les 8 Mio incluent les 5 Mio de capture encodés en base64 et les scores.
+        if not 0 <= length <= 8 * 1024 * 1024:
+            self.close_connection=True
+            raise ValueError("Taille de la requête invalide.")
         # Les commandes REST utilisent exclusivement des objets JSON.
         try:
             data = json.loads(self.rfile.read(length).decode()) if length else {}
