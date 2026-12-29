@@ -71,3 +71,10 @@ test('captains have match access without administration', async t => {
   await sheet(p,1);
   assert.equal(await p.isEditable('#result-title'),true);
 });
+
+test('local admins cannot edit clan identity', async t => {
+  const p = await portal(t,'admin','Local');
+  await view(p,'administration');
+  assert.equal(await p.isVisible('#settings-form'),false);
+  assert.match(await p.innerText('#view-administration .micro'),/TEAM APEX/);
+});
