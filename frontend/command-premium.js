@@ -234,6 +234,11 @@ $('#player-dialog').addEventListener('close',()=>{
   $('#player-form .form-message').textContent='';
 });
 $('#player-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;try{const payload=Object.fromEntries(new FormData(form));payload.division=isSupreme()?$('#account-division').value:state.user.division;payload.squad=isSupreme()?$('#account-squad').value:state.user.squad;await api('/admin/player-accounts',{method:'POST',body:JSON.stringify(payload)});$('#player-dialog').close();form.reset();syncDivisionControls();await refresh();toast(`Compte ${payload.username} créé dans ${payload.squad}`)}catch(e){$('.form-message',form).textContent=e.message}});
-$('#event-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;const payload=Object.fromEntries(new FormData(form));payload.division=isSupreme()?$('#event-division').value:state.user.division;payload.squad=isSupreme()?$('#event-squad').value:state.user.squad;payload.players=Number(payload.players||12);try{await api('/events',{method:'POST',body:JSON.stringify(payload)});$('#event-dialog').close();form.reset();syncDivisionControls();await refresh();toast(`Opération programmée pour ${payload.squad}`)}catch(e){$('.form-message',form).textContent=e.message}});
+$('#event-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;
+// Le réseau peut être lent pendant les scrims.
+const submit=form.querySelector('[type=submit]');
+if(submit.disabled)return;
+submit.disabled=true;
+const payload=Object.fromEntries(new FormData(form));payload.division=isSupreme()?$('#event-division').value:state.user.division;payload.squad=isSupreme()?$('#event-squad').value:state.user.squad;payload.players=Number(payload.players||12);try{await api('/events',{method:'POST',body:JSON.stringify(payload)});$('#event-dialog').close();form.reset();syncDivisionControls();await refresh();toast(`Opération programmée pour ${payload.squad}`)}catch(e){$('.form-message',form).textContent=e.message}finally{submit.disabled=false}});
 async function refresh(){const boot=await api('/bootstrap');state={...state,...boot,user:boot.user};await loadAdmin();renderAll()}
 boot();
