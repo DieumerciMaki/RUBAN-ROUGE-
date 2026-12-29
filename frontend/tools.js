@@ -1,4 +1,4 @@
-// All lists use the current account's already scoped data.
+// Les listes utilisent uniquement les données déjà filtrées par le serveur pour ce compte.
 function toolBar(board) {
   const id = board.id + '-tools';
   document.getElementById(id)?.remove();
@@ -97,13 +97,25 @@ function enhanceOperations() {
   const filter = toolSelect(bar, 'État du rapport', {
     all: 'Tous les rapports', open: 'À remplir', sent: 'Internes', public: 'Publiés'
   });
+  const schedule = toolSelect(bar, 'Période', {
+    all:'Toutes les dates', next:'À venir', past:'Passées'
+  });
+  // Les horaires saisis par le capitaine sont exprimés en heure locale.
+  const starts = row => new Date(eventOf(row).date + 'T' + eventOf(row).time);
   const update = toolFilter(search, rows, null, row => {
     const event = eventOf(row);
+    if (schedule.value === 'next' && starts(row) < Date.now()) return false;
+    if (schedule.value === 'past' && starts(row) >= Date.now()) return false;
     if (filter.value === 'open') return !event.report_submitted_at;
     if (filter.value === 'sent') return event.report_submitted_at && !event.is_published;
     if (filter.value === 'public') return event.is_published;
     return true;
   });
   filter.onchange = update;
+  schedule.onchange = () => {
+    const ordered = schedule.value === 'next' ? rows.slice().reverse() : rows;
+    board.append(...ordered);
+    update();
+  };
 }
 function enhanceMatch() {}
