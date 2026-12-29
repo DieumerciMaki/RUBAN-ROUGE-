@@ -36,7 +36,8 @@ async function loadPublicData(){
     const response=await fetch('/api/public');
     if(!response.ok)throw new Error('Service indisponible');
     publicData=await response.json();
-    renderPeople('staff');renderEvents();renderResults();
+    // Une sélection faite pendant le chargement reste prioritaire.
+    renderPeople($('.tabs .active').dataset.tab);renderEvents();renderResults();
   }catch(error){
     $('#people-grid').innerHTML='<div class="empty-roster"><div><strong>Effectif bientôt disponible</strong><p>Les profils officiels seront publiés après validation par le staff.</p></div></div>';
     $('#event-list').innerHTML='<div class="event-row"><span>—</span><div><small>CALENDRIER</small><strong>Prochaines activités à venir</strong></div></div>';
@@ -57,7 +58,33 @@ function renderPeople(tab){
   if(!people.length){$('#people-grid').innerHTML=`<div class="empty-roster"><div><strong>Roster ${tab.toUpperCase()} en préparation</strong><p>La composition officielle sera publiée ici dès sa validation. Tu peux déjà proposer ton profil au staff.</p><a class="text-link" href="#recrutement">Déposer une candidature ↗</a></div></div>`;return}
   $('#people-grid').innerHTML=people.map(person=>`<article class="person-card" style="--person-color:${escapeHtml(person.color||'#f02b35')}"><div class="person-avatar">${escapeHtml(initials(person.pseudo))}</div><div class="person-meta"><small>${tab==='staff'?'DIRECTION':escapeHtml(person.squad||'ROSTER '+tab.toUpperCase())}</small><h3>${escapeHtml(person.pseudo)}</h3><p>${escapeHtml(person.role||'Membre')}${person.nat?' · '+escapeHtml(person.nat):''}</p></div></article>`).join('')
 }
-$$('.tabs button').forEach(button=>button.addEventListener('click',()=>{$$('.tabs button').forEach(item=>item.classList.remove('active'));button.classList.add('active');renderPeople(button.dataset.tab)}));
+const tabs=$('.tabs button');
+function activateRoster(tab){
+  tabs.forEach(item=>{
+    const active=item===tab;
+    item.classList.toggle('active',active);
+    item.setAttribute('aria-selected',String(active));
+    item.tabIndex=active?0:-1;
+  });
+  $('#people-grid').setAttribute('aria-labelledby',tab.id);
+  renderPeople(tab.dataset.tab);
+}
+tabs.forEach((tab,index)=>{
+  tab.id='tab-'+tab.dataset.tab;
+  tab.setAttribute('role','tab');
+  tab.setAttribute('aria-controls','people-grid');
+  tab.addEventListener('click',()=>activateRoster(tab));
+  tab.addEventListener('keydown',e=>{
+    // Les flèches parcourent la liste en boucle, sans déplacer la page.
+    const next={ArrowRight:index+1,ArrowLeft:index-1,Home:0,End:tabs.length-1}[e.key];
+    if(!Number.isInteger(next))return;
+    e.preventDefault();
+    const target=tabs[(next+tabs.length)%tabs.length];
+    activateRoster(target);
+    target.focus();
+  });
+});
+activateRoster(tabs[0]);
 
 function renderEvents(){
   if(!publicData.events.length){$('#event-list').innerHTML='<div class="event-row"><span>—</span><div><small>CALENDRIER</small><strong>Prochaines activités à venir</strong></div></div>';return}
