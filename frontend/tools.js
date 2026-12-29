@@ -70,7 +70,7 @@ function enhanceRoster() {
     $('.roster-name',row).replaceChildren(link);
   }
   sort.onchange = () => {
-    for (const section of $('.squad-section', board)) {
+    for (const section of $$('.squad-section', board)) {
       const members = rows.filter(row => section.contains(row));
       if (sort.value === 'name') members.sort((a,b) => name(a).localeCompare(name(b), 'fr'));
       if (sort.value === 'presence') members.sort((a,b) => rate(b) - rate(a));
@@ -89,7 +89,7 @@ function enhanceRoster() {
 
 function downloadOperation(event) {
   // Conserver une date flottante, sans forcer UTC sur les horaires de l'équipe.
-  const escape = value => String(value).replace(/[\\;,]/g,'\\function enhanceOperations() {').replace(/[\r\n]+/g,'\\n');
+  const escape = value => String(value).replace(/[\\;,]/g,'\\$&').replace(/[\r\n]+/g,'\\n');
   const calendar = [
     'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Red Ribbon//Operations//FR','BEGIN:VEVENT',
     'UID:operation-' + event.id + '@red-ribbon.local',
@@ -107,7 +107,7 @@ function downloadOperation(event) {
 
 function enhanceOperations() {
   const board = $('#ops-board'), bar = toolBar(board);
-  const rows = $('.operation-result', board);
+  const rows = $$('.operation-result', board);
   if (!rows.length) return bar.remove();
   const search = toolSearch(bar, 'Rechercher une opération ou une équipe');
   const byId = new Map(state.events.map(event => [String(event.id),event]));
@@ -163,7 +163,7 @@ function enhanceOperations() {
 }
 function enhanceMatch() {
   const board = $('#attendance-board'), bar = toolBar(board);
-  const cards = $('.attendance-card', board);
+  const cards = $$('.attendance-card', board);
   // Une nouvelle feuille remplace les cartes précédentes et leur récapitulatif.
   board.oninput = null;
   const save = $('#save-attendance');
@@ -181,7 +181,7 @@ function enhanceMatch() {
     // Une ligne non jouée serait exclue des statistiques même si elle contient des kills.
     if (!field(cards[0],'status').disabled) {
       const invalid = cards.filter(card => {
-        const inputs = $('input[data-field]',card);
+        const inputs = $$('input[data-field]',card);
         const mismatch = !played(card) && inputs.some(input =>
           input.type === 'checkbox' ? input.checked : Number(input.value) > 0);
         const error = mismatch || inputs.some(input => !input.validity.valid);
