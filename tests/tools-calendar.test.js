@@ -19,3 +19,12 @@ test('Heure flottante et échappement des délimiteurs et sauts de ligne',()=>{
   assert.ok(calendar.includes('SUMMARY:ALPHA · Scrim\\; soir\\, A\\nB\r\n'));
   assert.ok(!calendar.includes('VALARM'));
 });
+
+test('Un rappel et un identifiant distinct par événement du planning',()=>{
+  const calendar = context.operationCalendar([event,{...event,id:7}],30);
+  assert.deepEqual(calendar.match(/^UID:.*$/gm),['UID:operation-1@red-ribbon.local','UID:operation-7@red-ribbon.local']);
+  assert.equal(calendar.match(/^TRIGGER:-PT30M$/gm).length,2);
+  assert.equal(calendar.match(/^END:VEVENT$/gm).length,2);
+  assert.ok(calendar.endsWith('END:VCALENDAR\r\n'));
+  assert.ok(!context.operationCalendar([event],-1).includes('VALARM'));
+});
