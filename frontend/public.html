@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/public.css">
-  <noscript><style>.reveal{opacity:1;transform:none}.recruit-form,.tabs,.mobile-nav,.menu-toggle,#people-grid,#public-results,#event-list{display:none!important}</style></noscript>
+  <noscript><style>.reveal{opacity:1;transform:none}.recruit-form,.tabs,.mobile-nav,.menu-toggle,#people-grid,#public-results,#event-list,.cashout{display:none!important}</style></noscript>
   <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.169.0/build/three.module.js"}}</script>
   <script type="module" src="/public.js"></script>
 </head>
@@ -44,21 +44,6 @@
         <p>Ruban Rouge rassemble des compétiteurs Call of Duty: Mobile autour d’une même exigence : progresser ensemble, jouer avec discipline et laisser une trace.</p>
         <div class="hero-actions"><a class="btn btn-primary" href="#recrutement">Rejoindre R&gt;&lt;R <span>↗</span></a><a class="btn btn-ghost" href="#divisions">Découvrir les divisions</a></div>
       </div>
-      <article class="cashout" id="cashout">
-        <div>
-          <span class="kicker">ENTRAÎNEMENT MJ · SAISON 11</span>
-          <h3>Bounty Cashout</h3>
-          <p>Dans ce chacun pour soi à huit, le premier à déposer 100 pièces gagne. Les pièces transportées peuvent être perdues en cas de mort.</p>
-          <a href="https://www.callofduty.com/blog/2026/12/call-of-duty-mobile-season-11-winter-wasteland">Annonce officielle COD Mobile · 3 déc. 2026 ↗</a>
-        </div>
-        <form id="deposit-plan">
-          <div><label>Déjà déposées<input type="number" required min="0" max="100" value="0" inputmode="numeric" name="banked"></label>
-          <label>En poche<input type="number" required min="0" max="999" value="0" inputmode="numeric" name="held"></label></div>
-          <progress max="100" value="0" aria-label="Pièces après dépôt"></progress>
-          <output aria-live="polite">Simulation manuelle · 100 pièces à déposer</output>
-          <button type="reset">Nouvelle manche</button>
-        </form>
-      </article>
       <div class="hero-side reveal">
         <div class="vertical-code">EST. — AFRICA / CODM</div>
         <div class="status-card"><span class="pulse"></span><div><small>RECRUTEMENT</small><strong>BR · MJ · ÉQUIPES</strong></div><a href="#recrutement" aria-label="Voir le recrutement">↘</a></div>
@@ -121,6 +106,21 @@
         <div><label class="events-choice" hidden>Calendrier <select id="event-division"><option value="">Toutes les divisions</option><option value="BR">Battle Royale</option><option value="MJ">Multijoueur</option></select></label>
         <div class="event-list" id="event-list"><div class="event-row"><span>—</span><div><small>CALENDRIER</small><strong>Chargement des activités…</strong></div></div></div></div>
       </div>
+      <article class="cashout" id="cashout">
+        <div>
+          <span class="kicker">ENTRAÎNEMENT MJ · SAISON 11</span>
+          <h3>Bounty Cashout</h3>
+          <p>Dans ce chacun pour soi à huit, le premier à déposer 100 pièces gagne. Les pièces transportées peuvent être perdues en cas de mort.</p>
+          <a href="https://www.callofduty.com/blog/2026/12/call-of-duty-mobile-season-11-winter-wasteland">Annonce officielle COD Mobile · 3 déc. 2026 ↗</a>
+        </div>
+        <form id="deposit-plan">
+          <div><label>Déjà déposées<input type="number" required min="0" max="100" value="0" inputmode="numeric" name="banked"></label>
+          <label>En poche<input type="number" required min="0" max="999" value="0" inputmode="numeric" name="held"></label></div>
+          <progress max="100" value="0" aria-label="Pièces après dépôt"></progress>
+          <output aria-live="polite">Simulation manuelle · 100 pièces à déposer</output>
+          <button type="reset">Nouvelle manche</button>
+        </form>
+      </article>
     </section>
 
     <section class="section recruitment" id="recrutement">
