@@ -196,6 +196,8 @@ function enhanceMatch() {
     const sum = key => active.reduce((n, card) => n + Number(field(card,key).value), 0);
     totals.textContent = active.length + ' / ' + cards.length + ' en jeu · ' +
       sum('kills') + ' élim. · ' + sum('deaths') + ' morts · ' + sum('assists') + ' assist.';
+    const mvp = active.find(card => field(card,'is_mvp').checked);
+    if (mvp) totals.textContent += ' · MVP ' + $('header strong',mvp).textContent;
   }
   if (!field(cards[0],'status').disabled) {
     const fill = document.createElement('button');
@@ -210,6 +212,15 @@ function enhanceMatch() {
     };
     bar.append(fill);
   }
-  board.oninput = update;
+  board.oninput = event => {
+    // Le palmarès ne montre qu'un MVP par opération.
+    if (event.target.dataset.field === 'is_mvp' && event.target.checked) {
+      for (const card of cards) {
+        const mvp = field(card,'is_mvp');
+        if (mvp !== event.target) mvp.checked = false;
+      }
+    }
+    update();
+  };
   update();
 }
