@@ -199,6 +199,13 @@ class Reports(unittest.TestCase):
         logs=self.request("MOBUTU","GET","audit-logs",200)
         self.assertEqual([r["action"] for r in logs],["second","first"])
 
+    def test_removal_log(self):
+        player=self.request("alpha","POST","players",201,{"pseudo":"Test","uid":"private-id"})
+        self.request("alpha","DELETE",f"players/{player['id']}",200)
+        latest=self.request("MOBUTU","GET","audit-logs",200)[0]
+        self.assertEqual(latest["action"],"player.deleted")
+        self.assertNotIn("private-id",str(latest))
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

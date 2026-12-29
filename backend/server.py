@@ -751,6 +751,8 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if db.execute("""SELECT 1 FROM attendance a JOIN events e ON a.event_id=e.id
                                      WHERE a.player_id=? AND e.report_submitted_at IS NOT NULL""",(pid,)).fetchone():
                         return self.json_response({"error":"Joueur lié à un rapport verrouillé."},409)
+                    # Le journal identifie le profil par son numéro interne, sans UID CODM.
+                    audit(db,user,"player.deleted","player",pid,player["squad"])
                     db.execute("DELETE FROM players WHERE id=?",(pid,));db.commit();return self.json_response({"deleted":pid})
                 if len(p)==3 and p[1]=="events":
                     eid=int(p[2]);event=db.execute("SELECT division,squad FROM events WHERE id=?",(eid,)).fetchone()
