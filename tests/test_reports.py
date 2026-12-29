@@ -63,6 +63,15 @@ class Reports(unittest.TestCase):
         self.request("alpha", "DELETE", path, 409)
         self.assertEqual(len(self.request("alpha", "GET", "events", 200)), 1)
 
+    def test_duplicate_rows_leave_no_uploaded_file(self):
+        path = self.operation()
+        row = {"player_id": self.player, "status": "present"}
+        self.request("alpha", "PUT", path + "/attendance", 400, {
+            "records": [row, row], "result_title": "Finale",
+            "screenshot_data": "data:image/png;base64,iVBORw0KGgo="})
+        self.assertFalse(list(server.UPLOAD_DIR.iterdir()))
+        self.submit(path)
+
     def test_publication_requires_separate_admin_action(self):
         event = self.request("alpha", "POST", "events", 201,
                              {"name": "Finale", "date": "2026-01-01", "squad": "TEAM APEX"})

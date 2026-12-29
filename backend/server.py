@@ -538,7 +538,12 @@ class AppHandler(SimpleHTTPRequestHandler):
                     summary=" ".join(str(data.get("result_summary") or "").strip().split())[:800]
                     if not title:return self.json_response({"error":"Ajoute un titre de résultat pour le palmarès."},400)
                     if not records:return self.json_response({"error":"Le rapport doit contenir au moins un joueur."},400)
-                    player_ids=[int(r["player_id"]) for r in records]
+                    if not isinstance(records,list) or any(not isinstance(r,dict) or
+                            type(r.get("player_id")) is not int for r in records):
+                        return self.json_response({"error":"Liste de joueurs invalide."},400)
+                    player_ids=[r["player_id"] for r in records]
+                    if len(set(player_ids)) != len(player_ids):
+                        return self.json_response({"error":"Chaque joueur ne peut apparaître qu’une fois."},400)
                     placeholders=",".join("?" for _ in player_ids)
                     valid_players=db.execute(f"SELECT COUNT(*) FROM players WHERE division=? AND squad=? AND id IN ({placeholders})",(event["division"],event["squad"],*player_ids)).fetchone()[0]
                     if valid_players!=len(set(player_ids)):return self.json_response({"error":"Le rapport contient un joueur d’une autre équipe."},403)
