@@ -340,6 +340,15 @@ class Reports(unittest.TestCase):
             conn.request("HEAD",image,headers={"Cookie":"rr_session=alpha"})
             self.assertEqual(conn.getresponse().status,404)
 
+    def test_capture_type(self):
+        path=self.operation()
+        for mime in ("jpeg","webp","svg+xml"):
+            self.request("alpha","PUT",path+"/attendance",400,{
+                "records":[{"player_id":self.player,"status":"present"}],
+                "result_title":"Finale","screenshot_data":f"data:image/{mime};base64,iVBORw0KGgo="})
+        self.assertFalse(list(server.UPLOAD_DIR.iterdir()))
+        self.submit(path)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
