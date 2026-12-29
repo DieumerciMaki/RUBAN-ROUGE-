@@ -152,7 +152,7 @@ $('#public-results').addEventListener('click',event=>{
   const source=$('img',trigger.parentElement);
   const image=$('img',viewer);
   const card=trigger.closest('.public-result-card');
-  $('#capture-caption').textContent=$('h3',card).textContent+' · '+$('.result-copy small',card).textContent;
+  $('#capture-caption').textContent=(single?'':($('.view-capture').indexOf(trigger)+1)+' / '+$$('.view-capture').length+' · ')+$('h3',card).textContent+' · '+$('.result-copy small',card).textContent;
   image.alt=source.alt;
   image.src=source.src;
   if(!viewer.open)viewer.showModal();
