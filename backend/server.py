@@ -782,7 +782,15 @@ class AppHandler(SimpleHTTPRequestHandler):
                 if p==["api","settings"]:
                     if not is_supreme(user): return self.json_response({"error":"Réservé à MOBUTU."},403)
                     if user["access_role"]!="admin":return self.json_response({"error":"Réservé à l’administrateur"},403)
-                    db.execute("UPDATE settings SET team_name=?,tag='R><R',region=?,game='Call of Duty: Mobile' WHERE id=1",(data.get("team_name","RUBAN ROUGE"),data.get("region","Afrique")));audit(db,user,"settings.updated","settings","Ruban Rouge",data.get("region","Afrique"));db.commit();return self.json_response(dict(db.execute("SELECT * FROM settings WHERE id=1").fetchone()))
+                    previous=db.execute("SELECT team_name,region FROM settings WHERE id=1").fetchone()
+                    name=data.get("team_name",previous["team_name"])
+                    region=data.get("region",previous["region"])
+                    if not all(isinstance(field,str) and field.strip() for field in (name,region)):
+                        return self.json_response({"error":"Nom du clan et région requis."},400)
+                    db.execute("UPDATE settings SET team_name=?,region=? WHERE id=1",(name.strip(),region.strip()))
+                    audit(db,user,"settings.updated","settings",name.strip(),region.strip())
+                    db.commit()
+                    return self.json_response(dict(db.execute("SELECT * FROM settings WHERE id=1").fetchone()))
             return self.json_response({"error":"Route introuvable"},404)
         except Exception as exc:return self.json_response({"error":str(exc)},400)
 

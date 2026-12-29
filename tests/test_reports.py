@@ -413,6 +413,12 @@ class Reports(unittest.TestCase):
         config=self.request("","GET","public",200)["settings"]
         self.assertEqual((config["team_name"],config["region"]),("Rouge","KIN"))
 
+    def test_settings_patch(self):
+        self.request("MOBUTU","PUT","settings",200,{"team_name":"Test"})
+        self.request("MOBUTU","PUT","settings",400,{"team_name":" "})
+        data=self.request("MOBUTU","PUT","settings",200,{"region":"Kin"})
+        self.assertEqual((data["team_name"],data["region"]),("Test","Kin"))
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
