@@ -97,10 +97,15 @@ function renderPeople(tab){
   const roster=tab==='staff'?OFFICIAL_STAFF:publicData.people.filter(person=>category(person)===tab);
   const query=searchable(search.value.trim());
   $('.roster-search').hidden=tab==='staff'||!roster.length;
-  const people=roster.filter(p=>searchable([p.pseudo,p.squad,p.role].join(' ')).includes(query));
+  // Chaque mot peut correspondre à un champ différent de la même fiche.
+  const tokens=query.split(/\s+/);
+  const people=roster.filter(p=>{
+    const profile=searchable([p.pseudo,p.squad,p.role,p.nat].join(' '));
+    return tokens.every(word=>profile.includes(word));
+  });
   $('.roster-search output').textContent=people.length+' sur '+roster.length+' profil'+(roster.length>1?'s':'');
   if(!people.length&&query){
-    $('#people-grid').textContent='Aucun joueur trouvé. Essaie un autre pseudo ou rôle.';
+    $('#people-grid').textContent='Aucun joueur trouvé. Essaie un autre pseudo, pays ou rôle.';
     return;
   }
   if(!people.length){$('#people-grid').innerHTML=`<div class="empty-roster"><div><strong>Roster ${tab.toUpperCase()} en préparation</strong><p>La composition officielle sera publiée ici dès sa validation. Tu peux déjà proposer ton profil au staff.</p><a class="text-link" href="#recrutement">Déposer une candidature ↗</a></div></div>`;return}
