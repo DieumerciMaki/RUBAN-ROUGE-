@@ -25,6 +25,7 @@ function scoreboardRows(event, state) {
       ...r,
       name: (players.get(Number(r.player_id)) || 'Ancien joueur').replace(/\s+R><R$/i, ''),
       kd: r.kills / Math.max(1, r.deaths),
+      differential: r.kills - r.deaths,
       kda: (Number(r.kills)+Number(r.assists||0))/Math.max(1,r.deaths),
       placement: r.placement || null
     }));
@@ -43,6 +44,7 @@ function renderScoreboard(root, event, state) {
   const columns = [
     ['name', 'Joueur'], ['kills', 'Kills'], ['deaths', 'Morts'], ['assists', 'Assists'],
     ['kd', 'K/D', n => n.toFixed(2)],
+    ['differential','Écart', n => n>0 ? '+'+n : String(n)],
     ['kda','KDA', n => n.toFixed(2)],
     ['share', 'Part des kills', n => percent.format(n)],
     ['won','Victoire', won => won ? 'Oui' : '—'],
@@ -93,6 +95,7 @@ function renderScoreboard(root, event, state) {
     const th = add(header, 'th');
     th.scope = 'col';
     const button = add(th, 'button', label);
+    if (field==='differential') button.title='Éliminations moins morts';
     if (field==='kda') button.title='(Éliminations + assistances) / morts, minimum une mort';
     button.type = 'button';
     button.onclick = () => sort(field);
