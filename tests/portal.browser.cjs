@@ -113,3 +113,10 @@ test('candidate filters combine status and multiplayer division', async t => {
   await p.click('[data-filter=rejected]');
   assert.equal(await p.locator('.candidate-row').count(),0);
 });
+
+test('candidate messages render as text rather than HTML', async t => {
+  const p = await portal(t);
+  await view(p,'recruitment');
+  assert.equal(await p.locator('#candidate-board img').count(),0);
+  assert.match(await p.innerText('#candidate-board'),/<img src=x/);
+});
