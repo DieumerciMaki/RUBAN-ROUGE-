@@ -285,6 +285,15 @@ function enhanceOperations() {
     update();
   };
 }
+// Même borne entière que l’API : éviter une capture envoyée pour un rapport irrecevable.
+const reportMaximum = 2147483647;
+function reportInputError(input, played) {
+  if (!input.validity.valid) return true;
+  if (input.type === 'checkbox') return !played && input.checked;
+  const value = Number(input.value);
+  return !Number.isInteger(value) || value < 0 || value > reportMaximum || (!played && value !== 0);
+}
+
 function enhanceMatch() {
   const board = $('#attendance-board'), bar = toolBar(board);
   const cards = $$('.attendance-card', board);
@@ -299,6 +308,7 @@ function enhanceMatch() {
   }
   const field = (card, key) => $('[data-field="' + key + '"]', card);
   const played = card => ['present','late'].includes(field(card,'status').value);
+  for (const input of $$('input[type=number][data-field]',board)) input.max = String(reportMaximum);
   const search = toolSearch(bar, 'Retrouver un joueur');
   for(const card of cards) card.dataset.searchText = $('header strong',card).textContent;
   // On conserve les cartes dans le DOM pour enregistrer aussi les joueurs masqués.
@@ -321,6 +331,17 @@ function enhanceMatch() {
   const warning = document.createElement('span');
   warning.setAttribute('role','alert');
   bar.append(warning);
+  const repair = document.createElement('button');
+  repair.textContent = 'Voir les lignes à corriger';
+  repair.onclick = () => {
+    // Une recherche par pseudo peut masquer la ligne qui bloque la feuille.
+    search.value = '';
+    mode.value = 'errors';
+    refilter();
+    $('.rr-inconsistent [aria-invalid="true"]',board)?.focus();
+  };
+  repair.hidden = true;
+  bar.append(repair);
   function update() {
     const active = cards.filter(played);
     progress.value = cards.filter(card => field(card,'status').value !== 'unknown').length;
@@ -329,14 +350,20 @@ function enhanceMatch() {
     if (!field(cards[0],'status').disabled) {
       const invalid = cards.filter(card => {
         const inputs = $$('input[data-field]',card);
-        const mismatch = !played(card) && inputs.some(input =>
-          input.type === 'checkbox' ? input.checked : Number(input.value) > 0);
-        const error = mismatch || inputs.some(input => !input.validity.valid);
+        const inGame = played(card);
+        let error = false;
+        for (const input of inputs) {
+          const bad = reportInputError(input, inGame);
+          input.setAttribute('aria-invalid', String(bad));
+          error ||= bad;
+        }
         card.classList.toggle('rr-inconsistent',error);
         return error;
       });
+      repair.hidden = !invalid.length;
       warning.textContent = invalid.length
-        ? 'Vérifie les présences et les nombres entiers positifs ou nuls des lignes signalées.' : '';
+        ? 'Vérifie les présences et les valeurs entières de 0 à 2 147 483 647. Joueurs concernés : ' +
+          invalid.map(card => $('header strong',card).textContent).join(', ') : '';
       if (!active.length && !invalid.length) warning.textContent = 'Indique au moins un joueur présent ou en retard.';
       save.disabled = !!invalid.length || !active.length;
       save.title = warning.textContent;
