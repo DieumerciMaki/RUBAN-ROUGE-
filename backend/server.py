@@ -444,7 +444,9 @@ class AppHandler(SimpleHTTPRequestHandler):
                 if p == ["api","events"]: return self.json_response(scoped_events(db,user))
                 if p == ["api","settings"]: return self.json_response(dict(db.execute("SELECT * FROM settings WHERE id=1").fetchone()))
             return self.json_response({"error":"Route introuvable"},404)
-        except Exception as exc: return self.json_response({"error":str(exc)},500)
+        except Exception as exc:
+            self.log_error("Lecture API impossible (%s)",type(exc).__name__)
+            return self.json_response({"error":"Lecture temporairement indisponible."},500)
 
     def do_POST(self):
         p = self.parts()

@@ -438,6 +438,11 @@ class Reports(unittest.TestCase):
         self.assertNotIn("UNIQUE",data["error"])
         self.assertEqual(self.request("alpha","GET","players",200)[0]["uid"],"1")
 
+    def test_internal_error(self):
+        with patch.object(server,"scoped_players",side_effect=RuntimeError("private-path")):
+            result=self.request("alpha","GET","players",500)
+        self.assertNotIn("private-path",str(result))
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
