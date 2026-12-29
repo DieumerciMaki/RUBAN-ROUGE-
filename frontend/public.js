@@ -25,7 +25,19 @@ for(const type of ['pointerdown','focusin'])document.addEventListener(type,event
 });
 matchMedia('(max-width:1000px)').addEventListener('change',()=>setMenu(false));
 
-if(matchMedia('(pointer:fine)').matches){document.addEventListener('pointermove',event=>{$('.cursor-glow').style.cssText=`left:${event.clientX}px;top:${event.clientY}px`})}
+if(matchMedia('(pointer:fine)').matches){
+  const glow=$('.cursor-glow'), motion=matchMedia('(prefers-reduced-motion:reduce)');
+  let frame,x,y;
+  document.addEventListener('pointermove',event=>{
+    if(motion.matches)return;
+    x=event.clientX;y=event.clientY;
+    if(frame)return;
+    frame=requestAnimationFrame(()=>{
+      glow.style.left=x+'px';glow.style.top=y+'px';
+      frame=null;
+    });
+  });
+}
 const revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('visible');revealObserver.unobserve(entry.target)}}),{threshold:.12});
 $$('.reveal').forEach(element=>revealObserver.observe(element));
 
