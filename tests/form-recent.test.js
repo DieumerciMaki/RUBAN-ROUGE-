@@ -1,0 +1,36 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const {readFileSync}=require('node:fs');
+const code=readFileSync(require.resolve('../frontend/form.js'),'utf8');
+
+class Element {
+  children=[]; attrs={}; style={}; clientWidth=300; offsetWidth=50; scrollLeft=0;
+  append(child){this.children.push(child)}
+  replaceChildren(){this.children=[]}
+  addEventListener(type,fn){this[type]=fn}
+  setAttribute(key,value){this.attrs[key]=value}
+  getBoundingClientRect(){return {left:0}}
+  get selectedOptions(){return this.children.filter(c=>c.value===this.value)}
+  get value(){return this.choice??this.children[0]?.value}
+  set value(v){this.choice=v}
+  focus(){this.focused=true}
+}
+function chart(records){
+  const root=new Element();
+  const context={document:{createElement:()=>new Element()}};
+  vm.runInNewContext(code,context);
+  const events=records.map((row,id)=>({id,name:'Tour '+id,date:'2026-09-01',time:'12:00',
+    squad:row.team||'A',division:'BR',report_submitted_at:row.draft?null:'2026-09-02'}));
+  const attendance=records.map((row,event_id)=>({event_id,player_id:1,status:'present',kills:0,deaths:0,...row}));
+  context.renderRecentForm(root,{id:1,squad:'A',division:'BR'},{events,attendance});
+  const [head,summary,awards,bars,detail]=root.children[0].children;
+  const [metric,period]=head.children[1].children;
+  return {metric,period,summary,awards,bars,detail};
+}
+
+test('Seuls les matchs joués et validés de cette équipe sont retenus',()=>{
+  const {bars}=chart([{team:'B'},{draft:true},{player_id:2},{status:'absent'},{status:'late',kills:5}]);
+  assert.equal(bars.children.length,1);
+  assert.match(bars.children[0].attrs['aria-label'],/Tour 4, Éliminations, 5/);
+});
