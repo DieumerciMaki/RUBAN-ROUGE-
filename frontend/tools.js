@@ -166,13 +166,33 @@ function enhanceMatch() {
   const cards = $('.attendance-card', board);
   // Une nouvelle feuille remplace les cartes précédentes et leur récapitulatif.
   board.oninput = null;
+  const save = $('#save-attendance');
+  save.removeAttribute('title');
   if (!cards.length) return bar.remove();
   const field = (card, key) => $('[data-field="' + key + '"]', card);
   const played = card => ['present','late'].includes(field(card,'status').value);
   const totals = document.createElement('output');
   bar.append(totals);
+  const warning = document.createElement('span');
+  warning.setAttribute('role','alert');
+  bar.append(warning);
   function update() {
     const active = cards.filter(played);
+    // Une ligne non jouée serait exclue des statistiques même si elle contient des kills.
+    if (!field(cards[0],'status').disabled) {
+      const invalid = cards.filter(card => {
+        const inputs = $('input[data-field]',card);
+        const mismatch = !played(card) && inputs.some(input =>
+          input.type === 'checkbox' ? input.checked : Number(input.value) > 0);
+        const error = mismatch || inputs.some(input => !input.validity.valid);
+        card.classList.toggle('rr-inconsistent',error);
+        return error;
+      });
+      warning.textContent = invalid.length
+        ? 'Vérifie les présences et les nombres entiers positifs ou nuls des lignes signalées.' : '';
+      save.disabled = !!invalid.length;
+      save.title = warning.textContent;
+    }
     const sum = key => active.reduce((n, card) => n + Number(field(card,key).value), 0);
     totals.textContent = active.length + ' / ' + cards.length + ' en jeu · ' +
       sum('kills') + ' élim. · ' + sum('deaths') + ' morts · ' + sum('assists') + ' assist.';
