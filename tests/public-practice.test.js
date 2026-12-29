@@ -51,3 +51,16 @@ test('Les prolongations sont exigées uniquement en recherche et destruction',()
     assert.equal(get('output').dataset.ok,'true');
   }
 });
+
+test('Les erreurs corrigées ne réapparaissent plus au contrôle suivant',()=>{
+  const {fields,get,check}=practice();
+  fields.score.valueAsNumber=150;
+  fields.seconds.valueAsNumber=120;
+  check();
+  assert.match(get('output').textContent,/250/);
+  assert.match(get('output').textContent,/600/);
+  assert.match(get('output').textContent,/invitations/);
+  fields.score.valueAsNumber=250;fields.seconds.valueAsNumber=600;
+  check();
+  assert.equal(get('output').textContent,'À corriger\nAutorise les invitations.');
+});
