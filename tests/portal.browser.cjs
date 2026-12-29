@@ -1,0 +1,57 @@
+// Tests sur des données fictives, sans serveur ni accès à la base du clan.
+// Installer playwright-core et Chrome, puis node --test tests/portal.browser.cjs
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright-core');
+const path = require('node:path');
+const assets = path.resolve(__dirname, '../frontend');
+let browser;
+before(async () => { browser = await chromium.launch({channel:'chrome'}); });
+after(async () => { await browser?.close(); });
+
+async function portal(t, role='admin', username='MOBUTU') {
+  const p = await browser.newPage({viewport:{width:390,height:844}});
+  p.setDefaultTimeout(4000);
+  const errors = [];
+  p.on('pageerror', error => errors.push(error.message));
+  t.after(async () => { await p.close(); assert.deepEqual(errors, []); });
+  const user = {id:1, username, access_role:role, display_name:'Test', player_id:2, squad:'TEAM APEX', division:'MJ'};
+  const players = [{id:2,pseudo:'Alpha',division:'MJ',squad:user.squad,events_played:7,kills:21}];
+  const events = Array.from({length:9},(_,i)=>({
+    id:i+1,name:'Match '+i,division:'MJ',squad:user.squad,date:'2026-11-11',
+    time:'20:00',report_submitted_at:i<2?null:'2026-11-12 15:00:00',type:'scrim'
+  }));
+  const attendance = events.slice(2).map(e=>({event_id:e.id,player_id:2,status:'present',
+    kills:3,deaths:2,assists:1,objective_score:20}));
+  const data = {
+    '/api/me':user, '/api/bootstrap':{user,players,events,attendance,settings:{}},
+    '/api/users':[user,{...user,id:2,username:'Bravo',display_name:'Bravo',access_role:'member'}],
+    '/api/audit-logs':Array.from({length:13},(_,i)=>({action:'event.created',created_at:'2026-11-12 15:00:00',target_label:'Match '+i})),
+    '/api/recruitment-applications':['BR','MP'].map((division,i)=>({
+      id:i+1,division,status:'pending',pseudo:'Recrue '+i,created_at:'2026-11-12 15:00:00',
+      contact:i?'DiscordName':'+1 202 555 0142',message:'<img src=x onerror=alert(1)>'
+    }))
+  };
+  await p.route('**/*',route=>{
+    const url = new URL(route.request().url());
+    if(url.origin!=='http://localhost')return route.abort();
+    if(url.pathname in data)return route.fulfill({json:data[url.pathname]});
+    if(url.pathname.startsWith('/api/'))return route.fulfill({status:404,json:{error:'Route inconnue'}});
+    const file=url.pathname==='/portal'?'portal.html':url.pathname.slice(1);
+    return route.fulfill({path:path.join(assets,file)});
+  });
+  await p.goto('http://localhost/portal');
+  await p.waitForSelector('#shell');
+  return p;
+}
+const view = (p,name) => p.evaluate(v=>navigate(v),name);
+const sheet = (p,id) => p.selectOption('#attendance-event',String(id));
+
+test('mobile navigation keeps all six workspaces inside the viewport', async t => {
+  const p = await portal(t);
+  for(const name of ['performance','roster','operations','attendance','administration','recruitment']){
+    await view(p,name);
+    assert.equal(await p.isVisible('#view-'+name),true);
+    assert.equal(await p.evaluate(()=>document.body.scrollWidth),390);
+  }
+});
