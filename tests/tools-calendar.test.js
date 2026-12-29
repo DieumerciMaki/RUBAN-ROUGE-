@@ -28,3 +28,11 @@ test('Un rappel et un identifiant distinct par événement du planning',()=>{
   assert.ok(calendar.endsWith('END:VCALENDAR\r\n'));
   assert.ok(!context.operationCalendar([event],-1).includes('VALARM'));
 });
+
+test('Le planning écarte les rapports clos et ne modifie pas les données originales',()=>{
+  const events=[{...event,id:4},{...event,id:3,time:'14:19'},event,
+    {...event,id:9,report_submitted_at:'2026-01-01'},{...event,id:8,time:'14:18'}];
+  const sorted=context.nextFixtures(events,new Date(event.date+'T14:19').getTime());
+  assert.deepEqual(Array.from(sorted,e=>e.id),[3,1,4]);
+  assert.equal(events[0].id,4);
+});
