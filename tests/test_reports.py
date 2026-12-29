@@ -131,6 +131,17 @@ class Reports(unittest.TestCase):
             db.commit()
         self.request("alpha","GET","bootstrap",401)
 
+    def test_simultaneous_publication_is_logged_once(self):
+        from concurrent.futures import ThreadPoolExecutor
+        path = self.operation()
+        self.submit(path)
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            results = list(workers.map(lambda _: self.request("MOBUTU","PUT",path+"/publish",200), range(2)))
+        self.assertTrue(all(r["published"] for r in results))
+        with closing(server.connect()) as db:
+            count = db.execute("SELECT COUNT(*) FROM audit_logs WHERE action='result.published'").fetchone()[0]
+            self.assertEqual(count, 1)
+
     def test_publication_requires_separate_admin_action(self):
         event = self.request("alpha", "POST", "events", 201,
                              {"name": "Finale", "date": "2026-01-01", "squad": "TEAM APEX"})

@@ -545,6 +545,8 @@ class AppHandler(SimpleHTTPRequestHandler):
                     return self.json_response({"id":application_id,"status":status})
                 if len(p)==4 and p[1]=="events" and p[3]=="publish":
                     if user["access_role"]!="admin" or not is_supreme(user):return self.json_response({"error":"Seul MOBUTU peut publier un résultat sur le site officiel."},403)
+                    # La lecture et l’écriture de l’état public forment une seule opération.
+                    db.execute("BEGIN IMMEDIATE")
                     eid=int(p[2]);event=db.execute("SELECT * FROM events WHERE id=?",(eid,)).fetchone()
                     if not event:return self.json_response({"error":"Opération introuvable"},404)
                     if not event["report_submitted_at"]:return self.json_response({"error":"Le capitaine doit d’abord envoyer et verrouiller le rapport interne."},400)
