@@ -279,6 +279,13 @@ class Reports(unittest.TestCase):
         self.request("MOBUTU","GET","bootstrap",401)
         self.request("","POST","auth/login",403,{"username":"MOBUTU","password":"test-fixture-only"})
 
+    def test_anonymous_access(self):
+        for route in ("me","players","events","bootstrap","settings","users","warnings",
+                      "audit-logs","recruitment-applications","account-requests"):
+            with self.subTest(route=route):
+                self.request("","GET",route,401)
+        self.request("","GET","public",200)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
