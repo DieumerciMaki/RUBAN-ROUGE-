@@ -153,6 +153,13 @@ class Reports(unittest.TestCase):
             self.assertEqual(response.getheader("Referrer-Policy"),"no-referrer")
             self.assertIn("frame-ancestors 'none'",response.getheader("Content-Security-Policy"))
 
+    def test_api_namespace(self):
+        path=self.operation()
+        with closing(HTTPConnection(*self.http.server_address,timeout=5)) as conn:
+            conn.request("DELETE","/static/"+path,headers={"Cookie":"rr_session=alpha"})
+            self.assertEqual(conn.getresponse().status,404)
+        self.assertEqual(len(self.request("alpha","GET","events",200)),1)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

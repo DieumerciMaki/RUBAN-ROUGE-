@@ -303,7 +303,12 @@ class AppHandler(SimpleHTTPRequestHandler):
             raise ValueError("Objet JSON attendu.")
         return data
 
-    def parts(self): return [p for p in urlparse(self.path).path.split("/") if p]
+    def parts(self):
+        parts = [p for p in urlparse(self.path).path.split("/") if p]
+        # Une URL de fichier statique ne doit jamais déclencher une écriture.
+        if self.command in {"PUT","DELETE","POST"} and parts[:1]!=["api"]:
+            return []
+        return parts
 
     def current_user(self, db):
         cookie = SimpleCookie(self.headers.get("Cookie", "")); morsel = cookie.get("rr_session")
