@@ -313,11 +313,11 @@ function enhanceMatch() {
   for(const card of cards) card.dataset.searchText = $('header strong',card).textContent;
   // On conserve les cartes dans le DOM pour enregistrer aussi les joueurs masqués.
   const mode = toolSelect(bar, 'Lignes de match', {
-    all:'Tous les joueurs', played:'En jeu', unknown:'À renseigner', errors:'À corriger'
+    all:'Tous les joueurs', played:'En jeu', late:'En retard', absent:'Absents', unknown:'À renseigner', errors:'À corriger'
   });
   const refilter = toolFilter(search, cards, null, card => {
     if (mode.value === 'played') return played(card);
-    if (mode.value === 'unknown') return field(card,'status').value === 'unknown';
+    if (['unknown','late','absent'].includes(mode.value)) return field(card,'status').value === mode.value;
     if (mode.value === 'errors') return card.classList.contains('rr-inconsistent');
     return true;
   });
