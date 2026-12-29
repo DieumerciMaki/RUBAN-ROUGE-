@@ -43,7 +43,12 @@ async function enter(){
 async function boot(){try{state.user=await api('/me');await enter()}catch{$('#gate').hidden=false;$('#shell').hidden=true}}
 
 $('#logout').addEventListener('click',async()=>{try{await api('/auth/logout',{method:'POST'})}finally{location.reload()}});
-function navigate(view){if(!$('#view-'+view))return;$$('.view').forEach(el=>el.classList.toggle('active',el.id==='view-'+view));$$('.nav-command').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
+function navigate(view){if(!$('#view-'+view))return;
+  if(view==='attendance' && $('#view-attendance').classList.contains('active')){
+    toggleRail(false);
+    return;
+  }
+  $$('.view').forEach(el=>el.classList.toggle('active',el.id==='view-'+view));$$('.nav-command').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
   for(const link of $('.nav-command')){
     if(link.dataset.view===view)link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
