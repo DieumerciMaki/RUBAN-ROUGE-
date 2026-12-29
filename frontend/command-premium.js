@@ -256,6 +256,13 @@ $('#event-form').addEventListener('submit',async event=>{event.preventDefault();
 const submit=form.querySelector('[type=submit]');
 if(submit.disabled)return;
 submit.disabled=true;
-const payload=Object.fromEntries(new FormData(form));payload.division=isSupreme()?$('#event-division').value:state.user.division;payload.squad=isSupreme()?$('#event-squad').value:state.user.squad;payload.players=Number(payload.players||12);try{await api('/events',{method:'POST',body:JSON.stringify(payload)});$('#event-dialog').close();form.reset();syncDivisionControls();await refresh();toast(`Opération programmée pour ${payload.squad}`)}catch(e){$('.form-message',form).textContent=e.message}finally{submit.disabled=false}});
+const payload=Object.fromEntries(new FormData(form));payload.division=isSupreme()?$('#event-division').value:state.user.division;payload.squad=isSupreme()?$('#event-squad').value:state.user.squad;payload.players=Number(payload.players||12);
+// Des équipes différentes peuvent jouer au même moment.
+const clash=state.events.find(e=>e.squad===payload.squad && e.date===payload.date && e.time===payload.time);
+if(clash&&!confirm(clash.name+' est déjà prévu à cette heure pour '+clash.squad+'. Programmer aussi cette opération ?')){
+  submit.disabled=false;
+  return;
+}
+try{await api('/events',{method:'POST',body:JSON.stringify(payload)});$('#event-dialog').close();form.reset();syncDivisionControls();await refresh();toast(`Opération programmée pour ${payload.squad}`)}catch(e){$('.form-message',form).textContent=e.message}finally{submit.disabled=false}});
 async function refresh(){const boot=await api('/bootstrap');state={...state,...boot,user:boot.user};await loadAdmin();renderAll()}
 boot();
