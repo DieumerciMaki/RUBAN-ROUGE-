@@ -176,7 +176,16 @@ function enhanceMatch() {
   const played = card => ['present','late'].includes(field(card,'status').value);
   const search = toolSearch(bar, 'Retrouver un joueur');
   // On conserve les cartes dans le DOM pour enregistrer aussi les joueurs masqués.
-  const refilter = toolFilter(search, cards);
+  const mode = toolSelect(bar, 'Lignes de match', {
+    all:'Tous les joueurs', played:'En jeu', unknown:'À renseigner', errors:'À corriger'
+  });
+  const refilter = toolFilter(search, cards, null, card => {
+    if (mode.value === 'played') return played(card);
+    if (mode.value === 'unknown') return field(card,'status').value === 'unknown';
+    if (mode.value === 'errors') return card.classList.contains('rr-inconsistent');
+    return true;
+  });
+  mode.onchange = refilter;
   const totals = document.createElement('output');
   bar.append(totals);
   const warning = document.createElement('span');
@@ -209,7 +218,10 @@ function enhanceMatch() {
       ? ' · ' + sum('damage') + ' dégâts · ' + sum('revives') + ' sauvetages'
       : ' · ' + sum('objective_score') + ' pts objectif';
     if (mvp) totals.textContent += ' · MVP ' + $('header strong',mvp).textContent;
+    // Conserver la ligne en cours d'édition jusqu'à la fin de la saisie.
+    if (!board.contains(document.activeElement)) refilter();
   }
+  board.onchange = refilter;
   if (!field(cards[0],'status').disabled) {
     const fill = document.createElement('button');
     fill.textContent = 'Marquer les non renseignés présents';
