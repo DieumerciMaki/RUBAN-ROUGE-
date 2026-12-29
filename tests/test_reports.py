@@ -369,6 +369,16 @@ class Reports(unittest.TestCase):
         boot=self.request("alpha","GET","bootstrap",200)
         self.assertEqual(str(boot["attendance"][0]["kills"]),boot["events"][0]["result_title"])
 
+    def test_presence_denominator(self):
+        other=self.request("alpha","POST","players",201,{"pseudo":"Autre","uid":"other"})
+        for status in ("present","absent","late","unknown"):
+            self.request("alpha","PUT",self.operation()+"/attendance",200,{
+                "result_title":"Match","records":[{"player_id":self.player,"status":status},
+                {"player_id":other["id"],"status":"present"}]})
+        player=next(p for p in self.request("alpha","GET","players",200) if p["id"]==self.player)
+        self.assertEqual(player["events_played"],2)
+        self.assertEqual(player["presence"],67)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
