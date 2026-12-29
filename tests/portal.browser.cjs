@@ -233,3 +233,11 @@ test('match review cancellation never sends a report', async t => {
   assert.equal(requests,0);
   assert.equal(await p.isEnabled('#save-attendance'),true);
 });
+
+test('players can reveal older reports from their performance history', async t => {
+  const p = await portal(t);
+  await view(p,'performance');
+  assert.equal(await p.locator('.match-history .match-line:visible').count(),6);
+  await p.click('.match-history .action');
+  assert.equal(await p.locator('.match-history .match-line:visible').count(),7);
+});
