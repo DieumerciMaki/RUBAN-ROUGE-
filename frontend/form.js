@@ -45,6 +45,8 @@ function renderRecentForm(root, player, state) {
   }
   const insight = add(panel, 'p', 'rr-form-insight');
   insight.setAttribute('aria-live', 'polite');
+  const awards = add(panel, 'div', 'rr-form-awards');
+  awards.setAttribute('aria-live', 'polite');
   const bars = add(panel, 'div', 'rr-form-bars');
   const detail = add(panel, 'div', 'rr-form-detail');
   detail.setAttribute('aria-live', 'polite');
@@ -65,6 +67,12 @@ function renderRecentForm(root, player, state) {
   }
 
   function draw() {
+    // La série actuelle part du dernier match et s’arrête au premier revers.
+    let streak = 0;
+    for (let i = games.length - 1; i >= 0 && games[i].won; i--) streak++;
+    awards.replaceChildren();
+    add(awards, 'span', '', 'Série en cours · ' + streak + (streak > 1 ? ' victoires' : ' victoire'));
+    add(awards, 'span', '', 'MVP · ' + games.filter(game => game.is_mvp).length + ' / ' + games.length);
     const values = games.map(game => Number(game[metric.value] || 0));
     const max = Math.max(...values);
     const average = values.reduce((sum, value) => sum + value, 0) / games.length;

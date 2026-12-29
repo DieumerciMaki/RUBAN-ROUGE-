@@ -7,6 +7,9 @@
 .rr-form-head {display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
 .rr-form-head h2 {font:700 14px var(--display); letter-spacing:.12em; margin:0}
 .rr-form-controls {display:flex; flex-wrap:wrap; gap:8px; max-width:100%}
+.rr-form-awards {display:flex; flex-wrap:wrap; gap:8px; margin:8px 0}
+.rr-form-awards span {padding:7px 10px; color:#ffb4b8; background:#f02b3516; font:600 12px var(--body)}
+.rr-form-awards span:last-child {color:#ffdc94; background:#ffd17812}
 .rr-form-controls select {max-width:100%; flex:auto; min-height:44px}
 .rr-form-head select {padding:10px 14px; color:var(--text); background:var(--bg); border:1px solid #48484d; font:600 13px var(--body)}
 .rr-form-insight,.rr-form-detail span {font:500 12px/1.7 var(--body); color:#b8b8bf}
