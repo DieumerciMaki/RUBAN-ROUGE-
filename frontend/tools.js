@@ -310,7 +310,15 @@ function enhanceMatch() {
   const played = card => ['present','late'].includes(field(card,'status').value);
   for (const input of $$('input[type=number][data-field]',board)) input.max = String(reportMaximum);
   const search = toolSearch(bar, 'Retrouver un joueur');
-  for(const card of cards) card.dataset.searchText = $('header strong',card).textContent;
+  for(const card of cards) {
+    const name = $('header strong',card).textContent;
+    card.dataset.searchText = name;
+    field(card,'status').setAttribute('aria-label','Présence · '+name);
+    for (const input of $$('input[data-field]',card)) {
+      const label = input.closest('label')?.textContent.trim() || input.dataset.field;
+      input.setAttribute('aria-label',label+' · '+name);
+    }
+  }
   // On conserve les cartes dans le DOM pour enregistrer aussi les joueurs masqués.
   const mode = toolSelect(bar, 'Lignes de match', {
     all:'Tous les joueurs', played:'En jeu', late:'En retard', absent:'Absents', unknown:'À renseigner', errors:'À corriger'
