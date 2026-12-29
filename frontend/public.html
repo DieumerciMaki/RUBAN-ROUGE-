@@ -108,7 +108,8 @@
           <div class="form-head"><span>CANDIDATURE R&gt;&lt;R</span><small>Tous les champs * sont requis</small></div>
           <div class="field-row"><label>Pseudo CODM *<input name="pseudo" required maxlength="40" placeholder="Ton pseudo"></label><label>Âge<input name="age" inputmode="numeric" maxlength="3" placeholder="Ex. 19"></label></div>
           <div class="field-row"><label>Pays / région *<input name="country" required maxlength="60" placeholder="Ex. RDC, Kinshasa"></label><label>Division *<select name="division" required><option value="">Choisir</option><option value="BR">Équipe spéciale BR</option><option value="MP">Multijoueur (MJ)</option></select></label></div>
-          <div class="field-row"><label>Rôle recherché *<input name="player_role" required maxlength="60" placeholder="IGL, Slayer, Sniper…"></label><label>Rang actuel<input name="rank" maxlength="60" placeholder="Ex. Légendaire"></label></div>
+          <div class="field-row"><label>Rôle recherché *<input name="player_role" list="role-options" required maxlength="60" placeholder="IGL, Slayer, Sniper…"></label><label>Rang actuel<input name="rank" maxlength="60" placeholder="Ex. Légendaire"></label></div>
+          <datalist id="role-options"></datalist>
           <label>WhatsApp ou Discord *<input name="contact" required maxlength="120" placeholder="Numéro avec indicatif ou identifiant"></label>
           <label>Parle-nous de toi<textarea name="message" maxlength="1000" rows="4" placeholder="Expérience, disponibilités, ambitions…"></textarea></label>
           <label class="consent"><input type="checkbox" required><span>J’accepte que le staff utilise ces informations uniquement pour traiter ma candidature.</span></label>

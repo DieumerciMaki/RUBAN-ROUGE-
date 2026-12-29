@@ -118,7 +118,20 @@ function renderEvents(){
   const labels={scrim:'SCRIM',tournament:'TOURNOI',league:'LIGUE / RÉUNION'};
   $('#event-list').innerHTML=publicData.events.map((event,index)=>{const date=new Date(`${event.date}T${event.time||'00:00'}`);return `<div class="event-row"><span>0${index+1}</span><div><small>${escapeHtml(labels[event.type]||event.type)}</small><strong>${escapeHtml(event.name)}</strong></div><time datetime="${escapeHtml(event.date)}T${escapeHtml(event.time||'00:00')}">${new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',year:'numeric'}).format(date)} · ${escapeHtml(event.time||'—')}</time></div>`}).join('')
 }
-$$('[data-division]').forEach(link=>link.addEventListener('click',()=>{setTimeout(()=>{$('#recruit-form select[name="division"]').value=link.dataset.division},250)}));
+const division=$('#recruit-form select[name="division"]');
+function suggestRoles(){
+  // Garder la saisie libre pour les profils polyvalents.
+  const roles=division.value==='BR'?['Shotcaller','Entry','Support','Sniper']:
+    division.value==='MP'?['IGL','Slayer','Objective','Anchor','Flex']:['IGL','Slayer','Support'];
+  $('#role-options').replaceChildren(...roles.map(role=>new Option(role,role)));
+}
+division.addEventListener('change',suggestRoles);
+$('#recruit-form').addEventListener('reset',()=>queueMicrotask(suggestRoles));
+$('[data-division]').forEach(link=>link.addEventListener('click',()=>{
+  division.value=link.dataset.division;
+  suggestRoles();
+}));
+suggestRoles();
 
 $('#recruit-form').addEventListener('submit',async event=>{
   event.preventDefault();const form=event.currentTarget;const button=$('.submit-btn',form);const status=$('#form-status');status.className='form-status';status.textContent='Transmission en cours…';button.disabled=true;
