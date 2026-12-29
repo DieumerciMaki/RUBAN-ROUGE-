@@ -42,6 +42,7 @@ body :is(summary,button,input,textarea,select,a):focus-visible{outline:3px solid
 .roster-controls:not([hidden]){display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
 .roster-controls select,.roster-controls button{max-width:100%;background:white;color:#181818;border:1px solid #888;padding:12px;font:600 14px var(--display);cursor:pointer}
 .view-capture,#capture-viewer button{background:#18181b;color:#fff;border:1px solid #888;padding:12px;font:600 13px var(--display);cursor:pointer}.view-capture{position:absolute;right:16px;bottom:16px;z-index:3}#capture-viewer{padding:10px;background:#111;border:1px solid #555;max-width:96vw;max-height:95dvh}#capture-viewer::backdrop{background:#000d}#capture-viewer form{text-align:right;margin-bottom:8px}#capture-viewer img{display:block;width:100%;max-height:78dvh;object-fit:contain}
+#capture-caption{color:#fff;margin:8px 0;font:600 14px var(--display);overflow-wrap:anywhere}
 .result-copy,.result-stats>div{min-width:0;overflow-wrap:anywhere}.result-media>span{max-width:calc(100% - 44px)}
 .event-row div{min-width:0;overflow-wrap:anywhere}.event-row time{color:#bbb;font-variant-numeric:tabular-nums}
 .events-choice:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:12px;color:#eee;font:600 14px var(--display)}.events-choice select{background:#151515;border:1px solid #666;color:#eee;font-size:16px;padding:11px}
