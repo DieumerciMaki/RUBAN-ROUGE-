@@ -93,6 +93,11 @@ class Reports(unittest.TestCase):
         self.request("alpha","PUT",path+"/attendance",400,{"records":records,"result_title":"Finale"})
         self.submit(path, is_mvp=1)
 
+    def test_notes_are_private(self):
+        self.operation(notes="stratégie secrète")
+        self.assertNotIn("notes", self.request("", "GET", "public", 200)["events"][0])
+        self.assertEqual(self.request("alpha", "GET", "events", 200)[0]["notes"], "stratégie secrète")
+
     def test_publication_requires_separate_admin_action(self):
         event = self.request("alpha", "POST", "events", 201,
                              {"name": "Finale", "date": "2026-01-01", "squad": "TEAM APEX"})
