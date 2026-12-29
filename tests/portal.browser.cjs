@@ -78,3 +78,12 @@ test('local admins cannot edit clan identity', async t => {
   assert.equal(await p.isVisible('#settings-form'),false);
   assert.match(await p.innerText('#view-administration .micro'),/TEAM APEX/);
 });
+
+test('account lookup ignores casing and clears cleanly', async t => {
+  const p = await portal(t);
+  await view(p,'administration');
+  await p.fill('#account-find','bRavO');
+  assert.equal(await p.locator('.account-line:visible').count(),1);
+  await p.fill('#account-find','');
+  assert.equal(await p.locator('.account-line:visible').count(),2);
+});
