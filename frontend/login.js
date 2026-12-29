@@ -33,6 +33,11 @@
     if (submit.disabled) return;
     error.textContent = '';
     showPassword(false);
+    if(!username.value.trim()){
+      error.textContent='Indique ton identifiant de joueur.';
+      username.focus();
+      return;
+    }
     submit.disabled = true;
     form.setAttribute('aria-busy', 'true');
     action.textContent = 'Connexion en cours…';
