@@ -601,6 +601,9 @@ class AppHandler(SimpleHTTPRequestHandler):
                             if type(value) is not int or not 0 <= value <= limit:
                                 return self.json_response({"error":f"Valeur entière attendue pour {field} (0 à {limit})."},400)
                         payload.append((eid,r["player_id"],r["status"],*[r.get(field,0) for field in fields]))
+                    # Un rapport vide ne doit pas verrouiller la rencontre.
+                    if not any(r["status"] in ("present","late") for r in records):
+                        return self.json_response({"error":"Indique au moins un joueur présent ou en retard."},400)
                     # Une seule distinction par match, sans imposer de désigner un MVP.
                     if sum(row.get("is_mvp",0) for row in records) > 1:
                         return self.json_response({"error":"Désigne un seul MVP pour ce match."},400)

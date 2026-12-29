@@ -56,6 +56,12 @@ class Reports(unittest.TestCase):
         return self.request("alpha", "PUT", path + "/attendance", status,
                             {"result_title": "Match", "records": [record]})
 
+    def test_no_active_player(self):
+        path = self.operation()
+        self.request("alpha","PUT",path+"/attendance",400,{"result_title":"Nul",
+            "records":[{"player_id":self.player,"status":"unknown"}]})
+        self.submit(path)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
