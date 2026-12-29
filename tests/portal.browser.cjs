@@ -55,3 +55,11 @@ test('mobile navigation keeps all six workspaces inside the viewport', async t =
     assert.equal(await p.evaluate(()=>document.body.scrollWidth),390);
   }
 });
+
+test('members only see their linked performance profile', async t => {
+  const p = await portal(t,'member','Alpha');
+  await view(p,'performance');
+  assert.match(await p.innerText('#performance-content'),/alpha/i);
+  assert.equal(await p.isVisible('#performance-player'),false);
+  assert.equal(await p.isVisible('[data-view=attendance]'),false);
+});
