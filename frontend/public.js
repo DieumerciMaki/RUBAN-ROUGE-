@@ -222,9 +222,26 @@ $('#recruit-form').addEventListener('submit',async event=>{
     return;
   }
   const status=$('#form-status');status.className='form-status';status.textContent='Transmission en cours…';button.disabled=true;
-  try{const payload=Object.fromEntries(new FormData(form));const response=await fetch('/api/public/applications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.error||'Envoi impossible');status.textContent=data.message;form.reset()}
-  catch(error){status.classList.add('error');status.textContent=error.message}
-  finally{button.disabled=false}
+  const controller=new AbortController();
+  // Une réponse tardive peut cacher un enregistrement réussi. Ne jamais renvoyer automatiquement.
+  const timeout=setTimeout(()=>controller.abort(),20000);
+  try{
+    const payload=Object.fromEntries(new FormData(form));
+    const response=await fetch('/api/public/applications',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal
+    });
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'Envoi impossible');
+    status.textContent=data.message;
+    form.reset();
+  }
+  catch(error){
+    status.classList.add('error');
+    status.textContent=error instanceof TypeError||error.name==='AbortError'||error instanceof SyntaxError
+      ? 'Envoi non confirmé. Tes réponses restent ici. Vérifie auprès du staff avant de renvoyer.'
+      : error.message;
+  }
+  finally{clearTimeout(timeout);button.disabled=false}
 });
 
 $('#feed-alert button').addEventListener('click',loadPublicData);
