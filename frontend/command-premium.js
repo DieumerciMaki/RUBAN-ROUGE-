@@ -109,7 +109,19 @@ function renderRoster(){
 function renderOperations(){$('#ops-board').innerHTML=[...state.events].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).map(e=>`<div class="operation-line operation-result"><button class="operation-main" data-event-detail="${e.id}"><span class="operation-date">${esc(formatDate(e.date,true))}</span><div><strong>${esc(e.name)}</strong><small>${esc(e.report_submitted_at?(e.result_title||'Rapport interne disponible'):(e.notes||'En attente du rapport de match'))}</small></div><span class="op-type">${esc(e.squad)} / ${esc(typeLabel[e.type]||e.type)} / ${esc(e.time)} / ${esc(e.players)} PL.</span><b class="report-state ${e.is_published?'published':e.report_submitted_at?'pending':''}">${e.is_published?'PUBLIC ✓':e.report_submitted_at?'VALIDATION MOBUTU':'À COMPLÉTER'}</b></button>${canWrite()&&!e.report_submitted_at?`<button class="delete" data-delete-event="${e.id}">SUPPRIMER</button>`:''}</div>`).join('')||'<div class="empty">AUCUNE OPÉRATION PLANIFIÉE</div>';wireEventDetails();$$('[data-delete-event]').forEach(button=>button.addEventListener('click',async()=>{const target=state.events.find(e=>String(e.id)===button.dataset.deleteEvent);if(!target||!confirm('Supprimer « '+target.name+' » du '+formatDate(target.date)+' ?'))return;try{await api('/events/'+button.dataset.deleteEvent,{method:'DELETE'});await refresh();toast('Opération supprimée')}catch(e){toast(e.message,true)}}));enhanceOperations()}
 
 function attendanceRecord(eventId,playerId){return state.attendance.find(r=>Number(r.event_id)===Number(eventId)&&Number(r.player_id)===Number(playerId))||{status:'unknown',kills:0,deaths:0,assists:0,damage:0,objective_score:0,placement:0,survival_seconds:0,revives:0,won:0,is_mvp:0}}
-function renderAttendance(){const select=$('#attendance-event'),selected=select.value;select.innerHTML='<option value="">SÉLECTIONNER UNE OPÉRATION</option>'+state.events.map(e=>`<option value="${e.id}">${esc(e.name)} / ${esc(formatDate(e.date,true))}</option>`).join('');if(state.events.some(e=>String(e.id)===selected))select.value=selected;renderAttendanceRows()}
+function renderAttendance(){
+  const select=$('#attendance-event'), selected=select.value;
+  // Deux équipes peuvent jouer le même tournoi le même jour.
+  const ordered=[...state.events].sort((a,b)=>Number(!!a.report_submitted_at)-Number(!!b.report_submitted_at)
+    || (b.date+b.time).localeCompare(a.date+a.time));
+  select.replaceChildren(new Option('SÉLECTIONNER UNE OPÉRATION',''));
+  for(const e of ordered){
+    const status=e.is_published?'Public':e.report_submitted_at?'Verrouillé':'À saisir';
+    select.add(new Option([status,e.squad,e.name,formatDate(e.date),e.time].join(' · '),e.id));
+  }
+  if(ordered.some(e=>String(e.id)===selected))select.value=selected;
+  renderAttendanceRows();
+}
 function statInput(field,label,value,disabled){return `<label><span>${label}</span><input data-field="${field}" type="number" min="0" value="${Number(value||0)}" ${disabled?'disabled':''}></label>`}
 function renderAttendanceRows(){
   const eventId=$('#attendance-event').value,event=state.events.find(e=>String(e.id)===String(eventId)),board=$('#attendance-board'),editor=$('#result-editor'),lock=$('#report-lock'),save=$('#save-attendance');
