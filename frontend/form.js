@@ -24,8 +24,12 @@ function renderRecentForm(root, player, state) {
   const metrics = br
     ? [['kills', 'Éliminations'], ['damage', 'Dégâts'], ['revives', 'Sauvetages']]
     : [['kills', 'Éliminations'], ['objective_score', 'Objectif'], ['assists', 'Assistances']];
+  if(br)metrics.push(['survival_seconds','Survie']);
   metrics.push(['deaths','Morts']);
   const number = new Intl.NumberFormat('fr-FR', {maximumFractionDigits: 1});
+  const formatStat=(key,value)=>key==='survival_seconds'
+    ? Math.floor(Math.round(value)/60)+'m '+String(Math.round(value)%60).padStart(2,'0')+'s'
+    : number.format(value);
   const panel = add(root, 'article', 'rr-form');
   const head = add(panel, 'header', 'rr-form-head');
   add(head, 'h2', '', 'FORME RÉCENTE');
@@ -62,7 +66,7 @@ function renderRecentForm(root, player, state) {
     detail.replaceChildren();
     add(detail, 'strong', '', [date(game), game.event.name, game.won && 'Victoire', game.is_mvp && 'MVP']
       .filter(Boolean).join(' · '));
-    const stats = metrics.map(([field, label]) => label + ' ' + number.format(game[field]));
+    const stats = metrics.map(([field, label]) => label + ' ' + formatStat(field,game[field]||0));
     stats.push('K/D ' + number.format(game.kills / Math.max(1,game.deaths)));
     if (br && game.placement > 0) stats.push('Top ' + game.placement);
     add(detail, 'span', '', stats.join(' · '));
@@ -79,13 +83,13 @@ function renderRecentForm(root, player, state) {
     const max = Math.max(...values);
     const average = values.reduce((sum, value) => sum + value, 0) / games.length;
     const count = games.length === 1 ? '1 match joué' : games.length + ' derniers matchs joués';
-    insight.textContent = count + ' · Moyenne ' + number.format(average) + (metric.value==='deaths'?' · Minimum '+number.format(Math.min(...values)):' · Record sur la période '+number.format(max));
+    insight.textContent = count + ' · Moyenne ' + formatStat(metric.value,average) + (metric.value==='deaths'?' · Minimum '+number.format(Math.min(...values)):' · Record sur la période '+formatStat(metric.value,max));
     bars.replaceChildren();
     games.forEach((game, i) => {
       const button = add(bars, 'button', '');
       button.type = 'button';
-      button.setAttribute('aria-label', [date(game), game.event.name, metric.selectedOptions[0].textContent, values[i]].join(', '));
-      add(button, 'b', '', number.format(values[i]));
+      button.setAttribute('aria-label', [date(game), game.event.name, metric.selectedOptions[0].textContent, formatStat(metric.value,values[i])].join(', '));
+      add(button, 'b', '', formatStat(metric.value,values[i]));
       const bar = add(button, 'span', '');
       bar.style.height = (max ? 90 * values[i] / max : 0) + 'px';
       add(button, 'small', '', date(game).slice(0, 5));
