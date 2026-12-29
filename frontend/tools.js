@@ -18,15 +18,20 @@ function toolSearch(bar, label) {
   return search;
 }
 
+function toolSearchKey(text) {
+  return String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
 function toolFilter(search, rows, apply, include = () => true) {
   const count = document.createElement('output');
   search.parentElement.append(count);
-  const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  // Conserver les données métier, pas les boutons ni les valeurs possibles des menus.
+  const index = new Map(rows.map(row => [row, toolSearchKey(row.dataset.searchText ?? row.textContent)]));
   function update() {
-    const needle = normalize(search.value.trim());
+    const words = toolSearchKey(search.value.trim()).split(/\s+/);
     let matches = 0;
     for (const row of rows) {
-      row.hidden = !include(row) || !normalize(row.textContent).includes(needle);
+      row.hidden = !include(row) || !words.every(word => index.get(row).includes(word));
       if (!row.hidden) matches++;
     }
     count.textContent = matches ? matches + ' / ' + rows.length : 'Aucun résultat';
@@ -56,6 +61,10 @@ function enhanceRoster() {
   const players = new Map(activePlayers().map(p => [p.pseudo, p]));
   const name = row => $('.roster-name', row).textContent;
   const rate = row => Number(players.get(name(row))?.presence || 0);
+  for (const row of rows) {
+    const p = players.get(name(row));
+    if (p) row.dataset.searchText = [p.pseudo, p.uid, p.role, p.nat, p.squad].join(' ');
+  }
   if (canWrite()) for (const row of rows) {
     const player = players.get(name(row));
     if (!player) continue;
@@ -146,6 +155,7 @@ function enhanceOperations() {
   for (const row of rows) {
     const event = eventOf(row);
     const actions = document.createElement('div');
+    row.dataset.searchText = [event.name,event.squad,event.result_title,event.notes,event.date].join(' ');
     actions.className = 'rr-op-links';
     row.append(actions);
     if (/^\d{4}-\d{2}-\d{2}$/.test(event.date) && /^\d{2}:\d{2}$/.test(event.time)
@@ -239,6 +249,7 @@ function enhanceMatch() {
   const field = (card, key) => $('[data-field="' + key + '"]', card);
   const played = card => ['present','late'].includes(field(card,'status').value);
   const search = toolSearch(bar, 'Retrouver un joueur');
+  for(const card of cards) card.dataset.searchText = $('header strong',card).textContent;
   // On conserve les cartes dans le DOM pour enregistrer aussi les joueurs masqués.
   const mode = toolSelect(bar, 'Lignes de match', {
     all:'Tous les joueurs', played:'En jeu', unknown:'À renseigner', errors:'À corriger'
