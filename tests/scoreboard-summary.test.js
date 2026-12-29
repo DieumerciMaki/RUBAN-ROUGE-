@@ -46,3 +46,12 @@ test('Zéro élimination et classement inconnu ne produisent pas un faux pourcen
   assert.equal(score.kd,0);
   assert.equal(row.placement,0);
 });
+
+test('Le KDA tient compte des assistances et conserve un différentiel négatif',()=>{
+  const row={event_id:1,player_id:1,status:'late',kills:2,deaths:4,assists:6};
+  const [score]=context.scoreboardRows({id:1},{attendance:[row],players:[{id:1,pseudo:'Test R><R'}]});
+  assert.equal(score.name,'Test');
+  assert.equal(score.kd,0.5);
+  assert.equal(score.kda,2);
+  assert.equal(score.differential,-2);
+});
