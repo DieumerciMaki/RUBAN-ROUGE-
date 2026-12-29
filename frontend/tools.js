@@ -315,7 +315,14 @@ function enhanceMatch() {
   const mode = toolSelect(bar, 'Lignes de match', {
     all:'Tous les joueurs', played:'En jeu', late:'En retard', absent:'Absents', unknown:'À renseigner', errors:'À corriger'
   });
-  const refilter = toolFilter(search, cards, null, card => {
+  const filterNote = document.createElement('span');
+  bar.append(filterNote);
+  const refilter = toolFilter(search, cards, () => {
+    const hidden = cards.filter(card => card.hidden).length;
+    filterNote.hidden = hidden === 0;
+    filterNote.textContent = hidden === 1 ? 'Une ligne masquée reste incluse dans le rapport.'
+      : hidden + ' lignes masquées restent incluses dans le rapport.';
+  }, card => {
     if (mode.value === 'played') return played(card);
     if (['unknown','late','absent'].includes(mode.value)) return field(card,'status').value === mode.value;
     if (mode.value === 'errors') return card.classList.contains('rr-inconsistent');
