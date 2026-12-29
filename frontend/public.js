@@ -1,0 +1,80 @@
+const $=(selector,root=document)=>root.querySelector(selector);
+const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
+const escapeHtml=value=>String(value??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+
+document.getElementById('year').textContent=new Date().getFullYear();
+
+const menuButton=$('.menu-toggle');
+const mobileNav=$('.mobile-nav');
+menuButton.addEventListener('click',()=>{const open=mobileNav.classList.toggle('open');menuButton.setAttribute('aria-expanded',open);mobileNav.setAttribute('aria-hidden',!open)});
+$$('.mobile-nav a').forEach(link=>link.addEventListener('click',()=>{mobileNav.classList.remove('open');menuButton.setAttribute('aria-expanded','false')}));
+
+if(matchMedia('(pointer:fine)').matches){document.addEventListener('pointermove',event=>{$('.cursor-glow').style.cssText=`left:${event.clientX}px;top:${event.clientY}px`})}
+const revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('visible');revealObserver.unobserve(entry.target)}}),{threshold:.12});
+$$('.reveal').forEach(element=>revealObserver.observe(element));
+
+let publicData={people:[],events:[],results:[]};
+const OFFICIAL_STAFF=[{pseudo:'MOBUTU R><R',role:'ADMIN SUPRÊME',nat:'',color:'#f02b35',is_admin:true}];
+async function loadPublicData(){
+  try{
+    const response=await fetch('/api/public');
+    if(!response.ok)throw new Error('Service indisponible');
+    publicData=await response.json();
+    renderPeople('staff');renderEvents();renderResults();
+  }catch(error){
+    $('#people-grid').innerHTML='<div class="empty-roster"><div><strong>Effectif bientôt disponible</strong><p>Les profils officiels seront publiés après validation par le staff.</p></div></div>';
+    $('#event-list').innerHTML='<div class="event-row"><span>—</span><div><small>CALENDRIER</small><strong>Prochaines activités à venir</strong></div></div>';
+  }
+}
+
+function renderResults(){
+  const root=$('#public-results'),results=publicData.results||[];
+  const card=result=>{const kd=Number(result.deaths)?(Number(result.kills)/Number(result.deaths)).toFixed(2):Number(result.kills).toFixed(2);return `<article class="public-result-card reveal visible"><div class="result-media">${result.result_screenshot?`<img src="${escapeHtml(result.result_screenshot)}" alt="Capture officielle — ${escapeHtml(result.result_title||result.name)}">`:`<div class="result-monogram">R&gt;&lt;R</div>`}<span>${escapeHtml(result.division)} · ${escapeHtml((result.type||'MATCH').toUpperCase())}</span></div><div class="result-copy"><small>${new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'long',year:'numeric'}).format(new Date(result.date+'T12:00:00'))}</small><h3>${escapeHtml(result.result_title||result.name)}</h3><p>${escapeHtml(result.result_summary||'Rapport officiel Red Ribbon.')}</p><div class="result-stats"><div><b>${Number(result.participants||0)}</b><span>JOUEURS</span></div><div><b>${Number(result.kills||0)}</b><span>KILLS</span></div><div><b>${kd}</b><span>K/D</span></div><div><b>${Number(result.assists||0)}</b><span>ASSISTS</span></div></div>${result.mvp?`<div class="result-mvp"><span>MVP</span><strong>${escapeHtml(result.mvp.replace(/\s+R><R$/i,''))}</strong></div>`:''}</div></article>`};
+  const lanes=[['MJ','DIVISION 01','MULTIJOUEUR'],['BR','DIVISION 02','BATTLE ROYALE']];
+  root.innerHTML=lanes.map(([division,index,title])=>{const divisionResults=results.filter(result=>(result.division||'MJ').toUpperCase()===division);return `<section class="result-lane ${division==='BR'?'br':''}"><header><div><span>${index}</span><h3>${title}</h3></div><b>${division}</b></header><div class="result-lane-grid">${divisionResults.length?divisionResults.map(card).join(''):`<div class="public-result-empty"><strong>Palmarès ${division} en construction.</strong><span>Les prochains rapports officiels apparaîtront ici.</span></div>`}</div></section>`}).join('')
+}
+
+function category(person){if((person.division||'').toUpperCase()==='BR')return 'br';if((person.division||'').toUpperCase()==='MJ')return 'mp';const role=(person.role||'').toLowerCase();if(/battle|\bbr\b/.test(role))return 'br';if(/multi|\bmj\b|\bmp\b|slayer|sniper|flex|support|igl/.test(role))return 'mp';return 'member'}
+function initials(name){return name.replace(/\s*R><R\s*$/i,'').split(/\s+/).map(part=>part[0]).join('').slice(0,2).toUpperCase()||'RR'}
+function renderPeople(tab){
+  const people=tab==='staff'?OFFICIAL_STAFF:publicData.people.filter(person=>category(person)===tab);
+  if(!people.length){$('#people-grid').innerHTML=`<div class="empty-roster"><div><strong>Roster ${tab.toUpperCase()} en préparation</strong><p>La composition officielle sera publiée ici dès sa validation. Tu peux déjà proposer ton profil au staff.</p><a class="text-link" href="#recrutement">Déposer une candidature ↗</a></div></div>`;return}
+  $('#people-grid').innerHTML=people.map(person=>`<article class="person-card" style="--person-color:${escapeHtml(person.color||'#f02b35')}"><div class="person-avatar">${escapeHtml(initials(person.pseudo))}</div><div class="person-meta"><small>${tab==='staff'?'DIRECTION':escapeHtml(person.squad||'ROSTER '+tab.toUpperCase())}</small><h3>${escapeHtml(person.pseudo)}</h3><p>${escapeHtml(person.role||'Membre')}${person.nat?' · '+escapeHtml(person.nat):''}</p></div></article>`).join('')
+}
+$$('.tabs button').forEach(button=>button.addEventListener('click',()=>{$$('.tabs button').forEach(item=>item.classList.remove('active'));button.classList.add('active');renderPeople(button.dataset.tab)}));
+
+function renderEvents(){
+  if(!publicData.events.length){$('#event-list').innerHTML='<div class="event-row"><span>—</span><div><small>CALENDRIER</small><strong>Prochaines activités à venir</strong></div></div>';return}
+  const labels={scrim:'SCRIM',tournament:'TOURNOI',league:'LIGUE / RÉUNION'};
+  $('#event-list').innerHTML=publicData.events.slice(0,4).map((event,index)=>{const date=new Date(`${event.date}T${event.time||'00:00'}`);return `<div class="event-row"><span>0${index+1}</span><div><small>${escapeHtml(labels[event.type]||event.type)}</small><strong>${escapeHtml(event.name)}</strong></div><time datetime="${escapeHtml(event.date)}">${new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',year:'numeric'}).format(date)}</time></div>`}).join('')
+}
+$$('[data-division]').forEach(link=>link.addEventListener('click',()=>{setTimeout(()=>{$('#recruit-form select[name="division"]').value=link.dataset.division},250)}));
+
+$('#recruit-form').addEventListener('submit',async event=>{
+  event.preventDefault();const form=event.currentTarget;const button=$('.submit-btn',form);const status=$('#form-status');status.className='form-status';status.textContent='Transmission en cours…';button.disabled=true;
+  try{const payload=Object.fromEntries(new FormData(form));const response=await fetch('/api/public/applications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.error||'Envoi impossible');status.textContent=data.message;form.reset()}
+  catch(error){status.classList.add('error');status.textContent=error.message}
+  finally{button.disabled=false}
+});
+
+loadPublicData();
+
+async function initThree(){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  try{
+    const THREE=await import('three');const canvas=$('#hero-canvas');const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.outputColorSpace=THREE.SRGBColorSpace;
+    const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,0,8);
+    const group=new THREE.Group();group.position.set(2.3,.15,0);scene.add(group);
+    const red=new THREE.MeshPhysicalMaterial({color:0xf02b35,metalness:.4,roughness:.2,clearcoat:1,clearcoatRoughness:.15});
+    const dark=new THREE.MeshStandardMaterial({color:0x151515,metalness:.9,roughness:.25});
+    const ribbon=new THREE.Mesh(new THREE.TorusKnotGeometry(1.45,.23,180,20,2,3),red);ribbon.scale.set(.83,1.25,.83);group.add(ribbon);
+    const core=new THREE.Mesh(new THREE.IcosahedronGeometry(1.22,1),dark);core.rotation.z=.5;group.add(core);
+    const wire=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.7,1)),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.13}));group.add(wire);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(2.25,.012,8,120),new THREE.MeshBasicMaterial({color:0xf02b35,transparent:true,opacity:.42}));ring.rotation.x=1.15;ring.rotation.y=.35;group.add(ring);
+    scene.add(new THREE.AmbientLight(0xffffff,1.25));const key=new THREE.PointLight(0xff2635,45,14);key.position.set(4,3,4);scene.add(key);const rim=new THREE.PointLight(0xffffff,18,12);rim.position.set(-3,-2,5);scene.add(rim);
+    let pointer={x:0,y:0};window.addEventListener('pointermove',e=>{pointer.x=(e.clientX/innerWidth-.5)*.45;pointer.y=(e.clientY/innerHeight-.5)*.3});
+    const resize=()=>{const rect=canvas.getBoundingClientRect();renderer.setSize(rect.width,rect.height,false);camera.aspect=rect.width/rect.height;camera.updateProjectionMatrix();group.position.x=rect.width<800?1.35:2.25};resize();window.addEventListener('resize',resize);
+    const clock=new THREE.Clock();function animate(){const t=clock.getElapsedTime();group.rotation.y=t*.14+pointer.x;group.rotation.x=Math.sin(t*.32)*.12+pointer.y;ribbon.rotation.z=t*.08;core.rotation.y=-t*.12;renderer.render(scene,camera);requestAnimationFrame(animate)}animate()
+  }catch(error){console.info('Mode graphique simplifié actif.')}
+}
+initThree();

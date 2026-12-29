@@ -4,8 +4,11 @@
 from __future__ import annotations
 
 import hashlib
+from getpass import getpass
 import hmac
 import json
+import base64
+import binascii
 import secrets
 import sqlite3
 from contextlib import closing
@@ -18,6 +21,7 @@ from urllib.parse import urlparse
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
+UPLOAD_DIR = FRONTEND_DIR / "uploads"
 DB_PATH = PROJECT_ROOT / "database" / "presence_rr.db"
 PSEUDO_SUFFIX = "R><R"
 SESSION_HOURS = 24 * 7
@@ -56,6 +60,7 @@ def password_ok(password, stored):
 
 def init_database():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     with closing(connect()) as db:
         db.executescript("""
         CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -105,30 +110,99 @@ def init_database():
           created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
           reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
           reviewed_at TEXT);
+        CREATE TABLE IF NOT EXISTS recruitment_applications (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          pseudo TEXT NOT NULL,
+          age TEXT NOT NULL DEFAULT '',
+          country TEXT NOT NULL,
+          division TEXT NOT NULL CHECK(division IN ('BR','MP','STAFF')),
+          player_role TEXT NOT NULL,
+          rank TEXT NOT NULL DEFAULT '',
+          contact TEXT NOT NULL,
+          message TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','contacted','accepted','rejected')),
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+        CREATE TABLE IF NOT EXISTS audit_logs (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          actor_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+          action TEXT NOT NULL,
+          target_type TEXT NOT NULL,
+          target_label TEXT NOT NULL DEFAULT '',
+          details TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
         """)
         attendance_columns = {row[1] for row in db.execute("PRAGMA table_info(attendance)")}
         if "kills" not in attendance_columns:
             db.execute("ALTER TABLE attendance ADD COLUMN kills INTEGER NOT NULL DEFAULT 0 CHECK(kills >= 0)")
+        for column, definition in {
+            "deaths":"INTEGER NOT NULL DEFAULT 0", "assists":"INTEGER NOT NULL DEFAULT 0",
+            "damage":"INTEGER NOT NULL DEFAULT 0", "objective_score":"INTEGER NOT NULL DEFAULT 0",
+            "placement":"INTEGER NOT NULL DEFAULT 0", "survival_seconds":"INTEGER NOT NULL DEFAULT 0",
+            "revives":"INTEGER NOT NULL DEFAULT 0", "won":"INTEGER NOT NULL DEFAULT 0",
+            "is_mvp":"INTEGER NOT NULL DEFAULT 0"
+        }.items():
+            if column not in attendance_columns:
+                db.execute(f"ALTER TABLE attendance ADD COLUMN {column} {definition}")
+        player_columns = {row[1] for row in db.execute("PRAGMA table_info(players)")}
+        if "division" not in player_columns:
+            db.execute("ALTER TABLE players ADD COLUMN division TEXT NOT NULL DEFAULT 'MJ'")
+        if "squad" not in player_columns:
+            db.execute("ALTER TABLE players ADD COLUMN squad TEXT NOT NULL DEFAULT 'TEAM APEX'")
+        event_columns = {row[1] for row in db.execute("PRAGMA table_info(events)")}
+        for column, definition in {
+            "division":"TEXT NOT NULL DEFAULT 'MJ'",
+            "squad":"TEXT NOT NULL DEFAULT 'TEAM APEX'",
+            "result_title":"TEXT NOT NULL DEFAULT ''",
+            "result_summary":"TEXT NOT NULL DEFAULT ''",
+            "result_screenshot":"TEXT NOT NULL DEFAULT ''",
+            "report_submitted_at":"TEXT",
+            "report_submitted_by":"INTEGER",
+            "is_published":"INTEGER NOT NULL DEFAULT 0"
+        }.items():
+            if column not in event_columns:
+                db.execute(f"ALTER TABLE events ADD COLUMN {column} {definition}")
+        db.execute("UPDATE events SET division='BR' WHERE division='MJ' AND (UPPER(name) LIKE '% BR %' OR UPPER(name) LIKE 'BR %' OR UPPER(name) LIKE '% BR' OR UPPER(notes) LIKE '% BR %')")
+        db.execute("UPDATE events SET squad='ÉQUIPE SPÉCIALE BR' WHERE division='BR'")
         user_columns = {row[1] for row in db.execute("PRAGMA table_info(users)")}
         if "approved" not in user_columns:
             db.execute("ALTER TABLE users ADD COLUMN approved INTEGER NOT NULL DEFAULT 0 CHECK(approved IN (0,1))")
         db.execute("INSERT OR IGNORE INTO settings VALUES (1,'RUBAN ROUGE','R><R','Afrique','Call of Duty: Mobile')")
         db.execute("UPDATE settings SET team_name='RUBAN ROUGE',tag='R><R' WHERE id=1")
-        admin_player = db.execute("SELECT id FROM players WHERE uid='ADMIN-BROKMAN'").fetchone()
-        if not admin_player:
-            cur = db.execute("INSERT INTO players(pseudo,uid,role,level,nat,color,is_admin) VALUES(?,?,?,?,?,?,1)",
-                             (canonical_pseudo("BROKMAN"), "ADMIN-BROKMAN", "Administrateur", 1, "🌍", "#DC2626"))
-            admin_player = (cur.lastrowid,)
-        db.execute("INSERT OR IGNORE INTO users(username,password_hash,display_name,access_role,player_id,approved) VALUES(?,?,?,?,?,1)",
-                   ("BROKMAN", password_hash("Admin@123"), "BROKMAN R><R", "admin", admin_player[0]))
-        db.execute("UPDATE users SET approved=1 WHERE username IN ('BROKMAN','DARK')")
+        if not db.execute("SELECT 1 FROM users LIMIT 1").fetchone():
+            while True:
+                password = getpass("Créer le mot de passe de MOBUTU (12 caractères minimum) : ")
+                if len(password) >= 12 and password == getpass("Confirmer le mot de passe : "):
+                    break
+                print("Mot de passe trop court ou confirmation différente.")
+            name = canonical_pseudo("MOBUTU")
+            player = db.execute("INSERT INTO players(pseudo,uid,role,is_admin) VALUES(?,?,?,1)",
+                                (name, "ADMIN-MOBUTU", "ADMIN SUPRÊME"))
+            db.execute("INSERT INTO users(username,password_hash,display_name,access_role,player_id,approved) VALUES(?,?,?,'admin',?,1)",
+                       ("MOBUTU", password_hash(password), name, player.lastrowid))
         db.commit()
 
 
 PLAYER_SELECT = """SELECT p.*,
- ((SELECT COUNT(*) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')) * 3) matches,
+ (SELECT COUNT(*) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')) matches,
  (SELECT COUNT(*) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')) events_played,
  COALESCE((SELECT SUM(a.kills) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')),0) kills,
+ COALESCE((SELECT SUM(a.deaths) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')),0) deaths,
+ COALESCE((SELECT SUM(a.assists) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')),0) assists,
+ COALESCE((SELECT SUM(a.damage) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')),0) damage,
+ COALESCE((SELECT SUM(a.objective_score) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')),0) objective_score,
+ COALESCE((SELECT SUM(a.revives) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')),0) revives,
+ COALESCE((SELECT SUM(a.won) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')),0) wins,
+ COALESCE((SELECT SUM(a.is_mvp) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')),0) mvps,
+ COALESCE(ROUND(1.0*(SELECT SUM(a.kills) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')) /
+ NULLIF((SELECT SUM(a.deaths) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')),0),2),0) kd_ratio,
+ COALESCE(ROUND(1.0*(SELECT SUM(a.damage) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')) /
+ NULLIF((SELECT COUNT(*) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')),0),0),0) avg_damage,
+ COALESCE(ROUND(1.0*(SELECT SUM(a.objective_score) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')) /
+ NULLIF((SELECT COUNT(*) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')),0),0),0) avg_objective,
+ COALESCE(ROUND(1.0*(SELECT SUM(a.placement) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late') AND a.placement>0) /
+ NULLIF((SELECT COUNT(*) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late') AND a.placement>0),0),1),0) avg_placement,
+ COALESCE(ROUND(1.0*(SELECT SUM(a.survival_seconds) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')) /
+ NULLIF((SELECT COUNT(*) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')),0),0),0) avg_survival_seconds,
  COALESCE(ROUND(100.0*(SELECT COUNT(*) FROM attendance a WHERE a.player_id=p.id AND a.status IN ('present','late')) /
  NULLIF((SELECT COUNT(*) FROM attendance a WHERE a.player_id=p.id AND a.status!='unknown'),0)),0) presence,
  COALESCE((SELECT SUM(100 + MIN(a.kills,30)) FROM attendance a
@@ -151,8 +225,38 @@ def all_players(db):
     return [dict(r) for r in db.execute(PLAYER_SELECT + " ORDER BY p.is_admin DESC,p.id")]
 
 
+def is_supreme(user):
+    return user["access_role"] == "admin" and str(user["username"]).upper() == "MOBUTU"
+
+
+def scoped_players(db, user):
+    if is_supreme(user): return all_players(db)
+    return [dict(r) for r in db.execute(PLAYER_SELECT + " WHERE p.division=? AND p.squad=? ORDER BY p.is_admin DESC,p.id", (user["division"],user["squad"]))]
+
+
+def scoped_events(db, user):
+    query="""SELECT e.*,u.display_name report_submitted_by_name FROM events e
+      LEFT JOIN users u ON u.id=e.report_submitted_by"""
+    if is_supreme(user): return rows(db,query+" ORDER BY e.date,e.time,e.id")
+    return rows(db,query+" WHERE e.division=? AND e.squad=? ORDER BY e.date,e.time,e.id",(user["division"],user["squad"]))
+
+
+def scoped_attendance(db, user):
+    query="""SELECT a.event_id,a.player_id,a.status,a.kills,a.deaths,a.assists,a.damage,
+      a.objective_score,a.placement,a.survival_seconds,a.revives,a.won,a.is_mvp
+      FROM attendance a JOIN events e ON e.id=a.event_id"""
+    if is_supreme(user): return rows(db,query)
+    return rows(db,query+" WHERE e.division=? AND e.squad=?",(user["division"],user["squad"]))
+
+
 def rows(db, query, params=()):
     return [dict(r) for r in db.execute(query, params)]
+
+
+def audit(db, user, action, target_type, target_label="", details=""):
+    actor_id = user["id"] if user else None
+    db.execute("INSERT INTO audit_logs(actor_user_id,action,target_type,target_label,details) VALUES(?,?,?,?,?)",
+               (actor_id, action, target_type, str(target_label)[:120], str(details)[:500]))
 
 
 class AppHandler(SimpleHTTPRequestHandler):
@@ -182,8 +286,9 @@ class AppHandler(SimpleHTTPRequestHandler):
     def current_user(self, db):
         cookie = SimpleCookie(self.headers.get("Cookie", "")); morsel = cookie.get("rr_session")
         if not morsel: return None
-        return db.execute("""SELECT u.id,u.username,u.display_name,u.access_role,u.player_id
-          FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires_at>? AND u.approved=1""",
+        return db.execute("""SELECT u.id,u.username,u.display_name,u.access_role,u.player_id,COALESCE(p.division,'MJ') division,COALESCE(p.squad,'TEAM APEX') squad
+          FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN players p ON p.id=u.player_id
+          WHERE s.token=? AND s.expires_at>? AND u.approved=1""",
           (morsel.value, datetime.now(timezone.utc).isoformat())).fetchone()
 
     def require(self, db, roles=None):
@@ -195,23 +300,50 @@ class AppHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         p = self.parts()
+        request_path = urlparse(self.path).path.rstrip("/")
+        if request_path == "":
+            self.path = "/public.html"
+            return super().do_GET()
+        if request_path == "/portal":
+            self.path = "/portal.html"
+            return super().do_GET()
+        if request_path == "/legacy":
+            self.path = "/index.html"
+            return super().do_GET()
         if not p or p[0] != "api": return super().do_GET()
         try:
             with closing(connect()) as db:
                 if p == ["api","health"]: return self.json_response({"status":"ok"})
+                if p == ["api","public"]:
+                    settings = dict(db.execute("SELECT team_name,tag,region,game FROM settings WHERE id=1").fetchone())
+                    people = rows(db,"SELECT pseudo,role,nat,color,division,squad FROM players WHERE is_admin=0 ORDER BY division,squad,id")
+                    events = rows(db,"SELECT name,type,date,time,notes FROM events ORDER BY date DESC,time DESC LIMIT 6")
+                    results = rows(db,"""SELECT e.id,e.name,e.type,e.division,e.date,e.result_title,e.result_summary,e.result_screenshot,
+                      COUNT(CASE WHEN a.status IN ('present','late') THEN 1 END) participants,
+                      COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN a.kills ELSE 0 END),0) kills,
+                      COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN a.deaths ELSE 0 END),0) deaths,
+                      COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN a.assists ELSE 0 END),0) assists,
+                      COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN a.damage ELSE 0 END),0) damage,
+                      (SELECT p.pseudo FROM attendance ma JOIN players p ON p.id=ma.player_id WHERE ma.event_id=e.id AND ma.is_mvp=1 LIMIT 1) mvp
+                      FROM events e LEFT JOIN attendance a ON a.event_id=e.id
+                      WHERE e.is_published=1 AND e.report_submitted_at IS NOT NULL GROUP BY e.id
+                      ORDER BY e.report_submitted_at DESC LIMIT 6""")
+                    return self.json_response({"settings":settings,"people":people,"events":events,"results":results})
                 user = self.require(db)
                 if not user: return
                 if p == ["api","me"]: return self.json_response(dict(user))
                 if p == ["api","bootstrap"]:
-                    return self.json_response({"players":all_players(db), "events":rows(db,"SELECT * FROM events ORDER BY date,time,id"),
-                      "attendance":rows(db,"SELECT event_id,player_id,status,kills FROM attendance"),
+                    return self.json_response({"players":scoped_players(db,user), "events":scoped_events(db,user),
+                      "attendance":scoped_attendance(db,user),
                       "settings":dict(db.execute("SELECT * FROM settings WHERE id=1").fetchone()), "user":dict(user),
                       "warnings":rows(db,"""SELECT w.*,issuer.display_name issued_by_name FROM warnings w
                         JOIN users issuer ON issuer.id=w.issued_by WHERE w.user_id=? ORDER BY w.created_at DESC""",(user["id"],)),
                       "pseudo_suffix":PSEUDO_SUFFIX})
                 if p == ["api","users"]:
                     if not self.require(db,{"admin"}): return
-                    return self.json_response(rows(db,"SELECT id,username,display_name,access_role,player_id,created_at FROM users ORDER BY created_at DESC"))
+                    return self.json_response(rows(db,"""SELECT u.id,u.username,u.display_name,u.access_role,u.player_id,u.created_at,
+                      COALESCE(p.division,'MJ') division,COALESCE(p.squad,'TEAM APEX') squad
+                      FROM users u LEFT JOIN players p ON p.id=u.player_id ORDER BY u.created_at DESC"""))
                 if p == ["api","warnings"]:
                     if not self.require(db,{"admin"}): return
                     return self.json_response(rows(db,"""SELECT w.*,target.display_name target_name,issuer.display_name issued_by_name
@@ -220,8 +352,18 @@ class AppHandler(SimpleHTTPRequestHandler):
                 if p == ["api","account-requests"]:
                     if not self.require(db,{"admin"}): return
                     return self.json_response(rows(db,"SELECT id,username,display_name,status,created_at FROM account_requests ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END,created_at DESC"))
-                if p == ["api","players"]: return self.json_response(all_players(db))
-                if p == ["api","events"]: return self.json_response(rows(db,"SELECT * FROM events ORDER BY date,time,id"))
+                if p == ["api","recruitment-applications"]:
+                    if not self.require(db,{"admin"}): return
+                    query="SELECT * FROM recruitment_applications"
+                    params=()
+                    if not is_supreme(user):query+=" WHERE division=?";params=("BR" if user["division"]=="BR" else "MP",)
+                    return self.json_response(rows(db,query+" ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END,created_at DESC",params))
+                if p == ["api","audit-logs"]:
+                    if not self.require(db,{"admin"}): return
+                    return self.json_response(rows(db,"""SELECT l.*,COALESCE(u.display_name,'Site public') actor_name
+                      FROM audit_logs l LEFT JOIN users u ON u.id=l.actor_user_id ORDER BY l.created_at DESC LIMIT 150"""))
+                if p == ["api","players"]: return self.json_response(scoped_players(db,user))
+                if p == ["api","events"]: return self.json_response(scoped_events(db,user))
                 if p == ["api","settings"]: return self.json_response(dict(db.execute("SELECT * FROM settings WHERE id=1").fetchone()))
             return self.json_response({"error":"Route introuvable"},404)
         except Exception as exc: return self.json_response({"error":str(exc)},500)
@@ -231,6 +373,20 @@ class AppHandler(SimpleHTTPRequestHandler):
         try:
             data = self.read_json()
             with closing(connect()) as db:
+                if p == ["api","public","applications"]:
+                    def clean(field, limit=500):
+                        return " ".join(str(data.get(field, "")).strip().split())[:limit]
+                    pseudo, country, division = clean("pseudo", 40), clean("country", 60), clean("division", 10).upper()
+                    player_role, contact = clean("player_role", 60), clean("contact", 120)
+                    if not all((pseudo,country,player_role,contact)) or division not in {"BR","MP","STAFF"}:
+                        return self.json_response({"error":"Merci de compléter tous les champs obligatoires."},400)
+                    cur=db.execute("""INSERT INTO recruitment_applications
+                      (pseudo,age,country,division,player_role,rank,contact,message)
+                      VALUES(?,?,?,?,?,?,?,?)""",
+                      (pseudo,clean("age",3),country,division,player_role,clean("rank",60),contact,clean("message",1000)))
+                    audit(db,None,"application.created","recruitment",pseudo,f"{division} / {country}")
+                    db.commit()
+                    return self.json_response({"id":cur.lastrowid,"created":True,"message":"Candidature transmise au staff Ruban Rouge."},201)
                 if p == ["api","auth","login"]:
                     user = db.execute("SELECT * FROM users WHERE username=?",(str(data.get("username","")).strip(),)).fetchone()
                     if not user or not password_ok(str(data.get("password","")),user["password_hash"]):
@@ -241,11 +397,7 @@ class AppHandler(SimpleHTTPRequestHandler):
                     safe={k:user[k] for k in ("id","username","display_name","access_role","player_id")}
                     return self.json_response(safe,cookie=f"rr_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={SESSION_HOURS*3600}")
                 if p == ["api","auth","register"]:
-                    username=str(data.get("username","")).strip(); password=str(data.get("password","")); display=str(data.get("display_name","")).strip()
-                    if len(username)<3 or len(password)<8 or not display: return self.json_response({"error":"Pseudo (3 caractères), nom et mot de passe (8 caractères) requis"},400)
-                    if db.execute("SELECT 1 FROM users WHERE username=?",(username,)).fetchone(): return self.json_response({"error":"Cet identifiant existe déjà"},409)
-                    db.execute("INSERT INTO account_requests(username,password_hash,display_name) VALUES(?,?,?)",(username,password_hash(password),canonical_pseudo(display)));db.commit()
-                    return self.json_response({"requested":True,"message":"Demande envoyée. Un administrateur doit maintenant la valider."},201)
+                    return self.json_response({"error":"Les comptes joueurs sont créés exclusivement par le capitaine."},403)
                 if p == ["api","auth","logout"]:
                     cookie=SimpleCookie(self.headers.get("Cookie","")); token=cookie.get("rr_session")
                     if token: db.execute("DELETE FROM sessions WHERE token=?",(token.value,)); db.commit()
@@ -258,14 +410,42 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if not db.execute("SELECT 1 FROM users WHERE id=?",(target,)).fetchone():return self.json_response({"error":"Membre introuvable"},404)
                     cur=db.execute("INSERT INTO warnings(user_id,issued_by,level,reason) VALUES(?,?,?,?)",(target,user["id"],level,reason));db.commit()
                     return self.json_response({"id":cur.lastrowid,"created":True},201)
+                if p == ["api","admin","player-accounts"]:
+                    user=self.require(db,{"admin","vice_captain"})
+                    if not user:return
+                    username=str(data.get("username","")).strip(); password=str(data.get("password","")); pseudo=canonical_pseudo(data.get("pseudo"))
+                    uid=str(data.get("uid","")).strip(); division=str(data.get("division","MJ")).upper(); squad=str(data.get("squad","TEAM APEX")).upper()
+                    if not is_supreme(user):division=user["division"];squad=user["squad"]
+                    if len(username)<3 or len(password)<8 or not uid:return self.json_response({"error":"Identifiant, mot de passe (8 caractères), pseudo et UID requis"},400)
+                    if division not in {"MJ","BR"}:return self.json_response({"error":"Division invalide"},400)
+                    allowed_squads={"ÉQUIPE SPÉCIALE BR"} if division=="BR" else {"TEAM APEX","TEAM BRAVO (TB)","TEAM CHARLIE (TC)","TEAM ALPHA (TA)"}
+                    if squad not in allowed_squads:return self.json_response({"error":"Équipe invalide"},400)
+                    division_count=db.execute("SELECT COUNT(*) FROM players WHERE is_admin=0 AND division=?",(division,)).fetchone()[0]
+                    if division_count>=30:return self.json_response({"error":f"La division {division} a atteint sa capacité de 30 joueurs."},409)
+                    role=str(data.get("role") or "Joueur")[:60]; nat=str(data.get("nat") or "—")[:30]
+                    cur=db.execute("INSERT INTO players(pseudo,uid,role,level,nat,color,division,squad) VALUES(?,?,?,?,?,?,?,?)",
+                      (pseudo,uid,role,1,nat,data.get("color") or "#F02B35",division,squad))
+                    player_id=cur.lastrowid
+                    db.execute("INSERT INTO users(username,password_hash,display_name,access_role,player_id,approved) VALUES(?,?,?,?,?,1)",
+                      (username,password_hash(password),pseudo,"member",player_id))
+                    audit(db,user,"player_account.created","player",pseudo,f"{division} / {squad} / {username}")
+                    db.commit();return self.json_response({"created":True,"player":player_by_id(db,player_id),"username":username},201)
                 user=self.require(db,{"admin","vice_captain"})
                 if not user:return
                 if p == ["api","players"]:
-                    cur=db.execute("INSERT INTO players(pseudo,uid,role,level,nat,color) VALUES(?,?,?,?,?,?)",(canonical_pseudo(data.get("pseudo")),str(data.get("uid","")).strip(),data.get("role") or "Joueur",int(data.get("level") or 1),data.get("nat") or "🌍",data.get("color") or "#3B82F6")); db.commit(); return self.json_response(player_by_id(db,cur.lastrowid),201)
+                    division=str(data.get("division") or user["division"]).upper() if is_supreme(user) else user["division"]
+                    squad=(data.get("squad") or ("ÉQUIPE SPÉCIALE BR" if division=="BR" else "TEAM APEX")) if is_supreme(user) else user["squad"]
+                    if db.execute("SELECT COUNT(*) FROM players WHERE is_admin=0 AND division=?",(division,)).fetchone()[0]>=30:return self.json_response({"error":f"La division {division} a atteint sa capacité de 30 joueurs."},409)
+                    cur=db.execute("INSERT INTO players(pseudo,uid,role,level,nat,color,division,squad) VALUES(?,?,?,?,?,?,?,?)",(canonical_pseudo(data.get("pseudo")),str(data.get("uid","")).strip(),data.get("role") or "Joueur",int(data.get("level") or 1),data.get("nat") or "—",data.get("color") or "#3B82F6",division,squad));audit(db,user,"player.created","player",data.get("pseudo"),squad);db.commit(); return self.json_response(player_by_id(db,cur.lastrowid),201)
                 if p == ["api","events"]:
                     event_type=data.get("type","scrim")
                     if event_type not in {"scrim","tournament","league"}: return self.json_response({"error":"Type d’événement invalide"},400)
-                    cur=db.execute("INSERT INTO events(name,type,date,time,players,notes) VALUES(?,?,?,?,?,?)",(data["name"].strip(),event_type,data["date"],data.get("time","20:00"),int(data.get("players",12)),data.get("notes",""))); db.commit(); return self.json_response(dict(db.execute("SELECT * FROM events WHERE id=?",(cur.lastrowid,)).fetchone()),201)
+                    division=str(data.get("division") or user["division"]).upper() if is_supreme(user) else user["division"]
+                    if division not in {"MJ","BR"}:return self.json_response({"error":"Division invalide"},400)
+                    squad=str(data.get("squad") or ("ÉQUIPE SPÉCIALE BR" if division=="BR" else "TEAM APEX")).upper() if is_supreme(user) else user["squad"]
+                    allowed_squads={"ÉQUIPE SPÉCIALE BR"} if division=="BR" else {"TEAM APEX","TEAM BRAVO (TB)","TEAM CHARLIE (TC)","TEAM ALPHA (TA)"}
+                    if squad not in allowed_squads:return self.json_response({"error":"Équipe invalide"},400)
+                    cur=db.execute("INSERT INTO events(name,type,date,time,players,notes,division,squad) VALUES(?,?,?,?,?,?,?,?)",(data["name"].strip(),event_type,data["date"],data.get("time","20:00"),int(data.get("players",12)),data.get("notes",""),division,squad));audit(db,user,"event.created","event",data["name"],f"{event_type} / {division} / {squad}");db.commit(); return self.json_response(dict(db.execute("SELECT * FROM events WHERE id=?",(cur.lastrowid,)).fetchone()),201)
             return self.json_response({"error":"Route introuvable"},404)
         except sqlite3.IntegrityError: return self.json_response({"error":"Pseudo, UID ou identifiant déjà utilisé"},409)
         except Exception as exc: return self.json_response({"error":str(exc)},400)
@@ -284,7 +464,7 @@ class AppHandler(SimpleHTTPRequestHandler):
                     target=db.execute("SELECT access_role FROM users WHERE id=?",(uid,)).fetchone()
                     if not target:return self.json_response({"error":"Compte introuvable"},404)
                     if uid==user["id"] and role!="admin":return self.json_response({"error":"Vous ne pouvez pas retirer votre propre accès admin"},400)
-                    db.execute("UPDATE users SET access_role=? WHERE id=?",(role,uid)); db.commit(); return self.json_response({"id":uid,"access_role":role})
+                    db.execute("UPDATE users SET access_role=? WHERE id=?",(role,uid));audit(db,user,"account.role_changed","account",uid,role);db.commit(); return self.json_response({"id":uid,"access_role":role})
                 if len(p)==3 and p[1]=="warnings":
                     if user["access_role"]!="admin":return self.json_response({"error":"Réservé à l’administrateur"},403)
                     wid=int(p[2]); status=data.get("status")
@@ -299,16 +479,81 @@ class AppHandler(SimpleHTTPRequestHandler):
                         db.execute("INSERT INTO users(username,password_hash,display_name,player_id,approved) VALUES(?,?,?,?,1)",(request["username"],request["password_hash"],request["display_name"],cur.lastrowid))
                     elif decision!="rejected":return self.json_response({"error":"Décision invalide"},400)
                     db.execute("UPDATE account_requests SET status=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?",(decision,user["id"],rid));db.commit();return self.json_response({"id":rid,"status":decision})
+                if len(p)==3 and p[1]=="recruitment-applications":
+                    if user["access_role"]!="admin":return self.json_response({"error":"Réservé à l’administrateur"},403)
+                    application_id=int(p[2]); status=data.get("status")
+                    if status not in {"pending","contacted","accepted","rejected"}:return self.json_response({"error":"Statut invalide"},400)
+                    candidate=db.execute("SELECT pseudo,division FROM recruitment_applications WHERE id=?",(application_id,)).fetchone()
+                    if not candidate:return self.json_response({"error":"Candidature introuvable"},404)
+                    allowed_division="BR" if user["division"]=="BR" else "MP"
+                    if not is_supreme(user) and candidate["division"]!=allowed_division:return self.json_response({"error":"Cette candidature appartient à une autre division."},403)
+                    db.execute("UPDATE recruitment_applications SET status=? WHERE id=?",(status,application_id));audit(db,user,"application.status_changed","recruitment",candidate["pseudo"],status);db.commit()
+                    return self.json_response({"id":application_id,"status":status})
+                if len(p)==4 and p[1]=="events" and p[3]=="publish":
+                    if user["access_role"]!="admin" or not is_supreme(user):return self.json_response({"error":"Seul MOBUTU peut publier un résultat sur le site officiel."},403)
+                    eid=int(p[2]);event=db.execute("SELECT * FROM events WHERE id=?",(eid,)).fetchone()
+                    if not event:return self.json_response({"error":"Opération introuvable"},404)
+                    if not event["report_submitted_at"]:return self.json_response({"error":"Le capitaine doit d’abord envoyer et verrouiller le rapport interne."},400)
+                    if not event["is_published"]:
+                        db.execute("UPDATE events SET is_published=1 WHERE id=?",(eid,));audit(db,user,"result.published","event",event["name"],"Site officiel");db.commit()
+                    return self.json_response({"id":eid,"published":True})
                 if user["access_role"] not in {"admin","vice_captain"}:return self.json_response({"error":"Permission refusée"},403)
                 if len(p)==3 and p[1]=="players":
                     pid=int(p[2]); current=db.execute("SELECT * FROM players WHERE id=?",(pid,)).fetchone()
                     if not current:return self.json_response({"error":"Joueur introuvable"},404)
-                    m={**dict(current),**data}; db.execute("UPDATE players SET pseudo=?,uid=?,role=?,level=?,nat=?,color=? WHERE id=?",(canonical_pseudo(m["pseudo"]),m["uid"],m["role"],int(m["level"]),m["nat"],m["color"],pid));db.commit();return self.json_response(player_by_id(db,pid))
+                    if not is_supreme(user) and (current["division"]!=user["division"] or current["squad"]!=user["squad"]):return self.json_response({"error":"Ce joueur appartient à une autre équipe."},403)
+                    m={**dict(current),**data}
+                    if not is_supreme(user):m["division"]=user["division"];m["squad"]=user["squad"]
+                    db.execute("UPDATE players SET pseudo=?,uid=?,role=?,level=?,nat=?,color=?,division=?,squad=? WHERE id=?",(canonical_pseudo(m["pseudo"]),m["uid"],m["role"],int(m["level"]),m["nat"],m["color"],m.get("division","MJ"),m.get("squad","TEAM APEX"),pid));audit(db,user,"player.updated","player",m["pseudo"],m.get("squad",""));db.commit();return self.json_response(player_by_id(db,pid))
                 if len(p)==4 and p[1]=="events" and p[3]=="attendance":
-                    eid=int(p[2]); records=data.get("records",[]); db.execute("DELETE FROM attendance WHERE event_id=?",(eid,));db.executemany("INSERT INTO attendance(event_id,player_id,status,kills) VALUES(?,?,?,?)",[(eid,int(r["player_id"]),r["status"],max(0,int(r.get("kills",0)))) for r in records]);db.commit();return self.json_response({"saved":len(records),"players":all_players(db)})
+                    eid=int(p[2]);records=data.get("records",[])
+                    db.execute("BEGIN IMMEDIATE")
+                    event=db.execute("SELECT * FROM events WHERE id=?",(eid,)).fetchone()
+                    if not event:return self.json_response({"error":"Opération introuvable"},404)
+                    if not is_supreme(user) and (event["division"]!=user["division"] or event["squad"]!=user["squad"]):return self.json_response({"error":"Cette opération appartient à une autre équipe."},403)
+                    if event["report_submitted_at"]:
+                        return self.json_response({"error":"Ce rapport a déjà été envoyé et verrouillé par un capitaine."},409)
+                    title=" ".join(str(data.get("result_title") or "").strip().split())[:100]
+                    summary=" ".join(str(data.get("result_summary") or "").strip().split())[:800]
+                    if not title:return self.json_response({"error":"Ajoute un titre de résultat pour le palmarès."},400)
+                    if not records:return self.json_response({"error":"Le rapport doit contenir au moins un joueur."},400)
+                    player_ids=[int(r["player_id"]) for r in records]
+                    placeholders=",".join("?" for _ in player_ids)
+                    valid_players=db.execute(f"SELECT COUNT(*) FROM players WHERE division=? AND squad=? AND id IN ({placeholders})",(event["division"],event["squad"],*player_ids)).fetchone()[0]
+                    if valid_players!=len(set(player_ids)):return self.json_response({"error":"Le rapport contient un joueur d’une autre équipe."},403)
+                    screenshot_path=""
+                    screenshot_data=str(data.get("screenshot_data") or "")
+                    if screenshot_data:
+                        try:
+                            header,encoded=screenshot_data.split(",",1)
+                            mime=header.split(";")[0].split(":",1)[1]
+                            extensions={"image/png":"png","image/jpeg":"jpg","image/webp":"webp"}
+                            if mime not in extensions:raise ValueError("format")
+                            raw=base64.b64decode(encoded,validate=True)
+                            if len(raw)>5*1024*1024:raise ValueError("size")
+                            valid_signature=(mime=="image/png" and raw.startswith(b"\x89PNG\r\n\x1a\n")) or (mime=="image/jpeg" and raw.startswith(b"\xff\xd8\xff")) or (mime=="image/webp" and raw.startswith(b"RIFF") and raw[8:12]==b"WEBP")
+                            if not valid_signature:raise ValueError("signature")
+                            filename=f"result-{eid}-{secrets.token_hex(6)}.{extensions[mime]}"
+                            (UPLOAD_DIR/filename).write_bytes(raw);screenshot_path=f"/uploads/{filename}"
+                        except (ValueError,IndexError,binascii.Error):
+                            return self.json_response({"error":"Capture invalide. Utilise une image PNG, JPG ou WebP de 5 Mo maximum."},400)
+                    db.execute("DELETE FROM attendance WHERE event_id=?",(eid,))
+                    fields=("kills","deaths","assists","damage","objective_score","placement","survival_seconds","revives","won","is_mvp")
+                    payload=[]
+                    for r in records:
+                        payload.append((eid,int(r["player_id"]),r["status"],*[max(0,int(r.get(field,0) or 0)) for field in fields]))
+                    db.executemany("""INSERT INTO attendance(event_id,player_id,status,kills,deaths,assists,damage,objective_score,placement,survival_seconds,revives,won,is_mvp)
+                      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",payload)
+                    lock_update=db.execute("""UPDATE events SET result_title=?,result_summary=?,result_screenshot=?,
+                      report_submitted_at=CURRENT_TIMESTAMP,report_submitted_by=?,is_published=0 WHERE id=? AND report_submitted_at IS NULL""",
+                      (title,summary,screenshot_path,user["id"],eid))
+                    if lock_update.rowcount != 1:return self.json_response({"error":"Le rapport vient d’être envoyé par un autre capitaine."},409)
+                    audit(db,user,"performance.report_saved","event",event["name"],f"{len(records)} joueurs / verrouillé")
+                    db.commit()
+                    return self.json_response({"saved":len(records),"locked":True,"players":scoped_players(db,user)})
                 if p==["api","settings"]:
                     if user["access_role"]!="admin":return self.json_response({"error":"Réservé à l’administrateur"},403)
-                    db.execute("UPDATE settings SET team_name=?,tag='R><R',region=?,game='Call of Duty: Mobile' WHERE id=1",(data.get("team_name","RUBAN ROUGE"),data.get("region","Afrique")));db.commit();return self.json_response(dict(db.execute("SELECT * FROM settings WHERE id=1").fetchone()))
+                    db.execute("UPDATE settings SET team_name=?,tag='R><R',region=?,game='Call of Duty: Mobile' WHERE id=1",(data.get("team_name","RUBAN ROUGE"),data.get("region","Afrique")));audit(db,user,"settings.updated","settings","Ruban Rouge",data.get("region","Afrique"));db.commit();return self.json_response(dict(db.execute("SELECT * FROM settings WHERE id=1").fetchone()))
             return self.json_response({"error":"Route introuvable"},404)
         except Exception as exc:return self.json_response({"error":str(exc)},400)
 
@@ -319,11 +564,17 @@ class AppHandler(SimpleHTTPRequestHandler):
                 user=self.require(db,{"admin","vice_captain"});
                 if not user:return
                 if len(p)==3 and p[1]=="players":
-                    pid=int(p[2]); linked=db.execute("SELECT 1 FROM users WHERE player_id=?",(pid,)).fetchone()
+                    pid=int(p[2]); player=db.execute("SELECT division,squad FROM players WHERE id=?",(pid,)).fetchone()
+                    if not player:return self.json_response({"error":"Joueur introuvable"},404)
+                    if not is_supreme(user) and (player["division"]!=user["division"] or player["squad"]!=user["squad"]):return self.json_response({"error":"Ce joueur appartient à une autre équipe."},403)
+                    linked=db.execute("SELECT 1 FROM users WHERE player_id=?",(pid,)).fetchone()
                     if linked:return self.json_response({"error":"Un compte lié ne peut pas être supprimé"},403)
                     db.execute("DELETE FROM players WHERE id=?",(pid,));db.commit();return self.json_response({"deleted":pid})
                 if len(p)==3 and p[1]=="events":
-                    eid=int(p[2]);db.execute("DELETE FROM events WHERE id=?",(eid,));db.commit();return self.json_response({"deleted":eid})
+                    eid=int(p[2]);event=db.execute("SELECT division,squad FROM events WHERE id=?",(eid,)).fetchone()
+                    if not event:return self.json_response({"error":"Opération introuvable"},404)
+                    if not is_supreme(user) and (event["division"]!=user["division"] or event["squad"]!=user["squad"]):return self.json_response({"error":"Cette opération appartient à une autre équipe."},403)
+                    db.execute("DELETE FROM events WHERE id=?",(eid,));db.commit();return self.json_response({"deleted":eid})
             return self.json_response({"error":"Route introuvable"},404)
         except Exception as exc:return self.json_response({"error":str(exc)},400)
 
