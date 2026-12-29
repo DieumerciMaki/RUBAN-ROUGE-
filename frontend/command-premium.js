@@ -181,6 +181,14 @@ $$('.filter').forEach(button=>button.addEventListener('click',()=>{$$('.filter')
 const actionText={"application.created":'Nouvelle candidature',"application.status_changed":'Candidature traitée',"player_account.created":'Compte joueur créé',"admin_account.created":'Compte suprême activé',"performance.report_saved":'Rapport de match enregistré',"result.published":'Résultat publié sur le site officiel',"event.created":'Opération programmée',"account.role_changed":'Niveau d’accès modifié',"settings.updated":'Identité mise à jour'};
 function renderAdmin(){if(state.user?.access_role!=='admin')return;
   $('#account-list').innerHTML=state.users.map(u=>{const username=u.username.toUpperCase(),label=username==='MOBUTU'?'ADMIN SUPRÊME':username==='BROKMAN'?'DEV · CAPITAINE BR':username==='DARK'?'CAPITAINE BR':roleLabel[u.access_role];return `<div class="account-line"><div><strong>${esc(u.display_name)}</strong><small>@${esc(u.username)} · ${esc(label)} · ${esc(u.squad)}</small></div><select aria-label="Accès de ${esc(u.username)}" data-user="${u.id}" ${u.id===state.user.id?'disabled':''}><option value="member" ${u.access_role==='member'?'selected':''}>JOUEUR</option><option value="vice_captain" ${u.access_role==='vice_captain'?'selected':''}>CAPITAINE</option><option value="admin" ${u.access_role==='admin'?'selected':''}>ADMINISTRATEUR</option></select></div>`}).join('')||'<div class="empty">AUCUN COMPTE</div>';
+  const search=$('#account-find');
+  search.oninput=()=>{
+    const keyword=search.value.trim().toLocaleLowerCase('fr');
+    $$('#account-list .account-line').forEach(row=>{
+      row.hidden=!row.firstElementChild.textContent.toLocaleLowerCase('fr').includes(keyword);
+    });
+  };
+  search.oninput();
   $('#admin-recruits').innerHTML=state.recruits.slice(0,6).map(r=>`<div class="admin-recruit"><span class="status-dot ${esc(r.status)}"></span><div><strong>${esc(r.pseudo)}</strong><small>${esc(r.division)} · ${esc(r.country)} · ${esc(r.contact)}</small></div><b>${esc(r.status)}</b></div>`).join('')||'<div class="empty">AUCUNE CANDIDATURE</div>';
   $('#audit-log').innerHTML=state.auditLogs.slice(0,10).map(log=>`<div class="audit-row"><span></span><div><strong>${esc(actionText[log.action]||log.action)}</strong><small>${esc(log.actor_name)} · ${esc(log.target_label)}${log.details?' · '+esc(log.details):''}</small></div><time>${new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(log.created_at.replace(' ','T')+'Z'))}</time></div>`).join('')||'<div class="empty">LE JOURNAL EST PRÊT</div>';
   $('#setting-name').value=state.settings.team_name||'RUBAN ROUGE';$('#setting-region').value=state.settings.region||'Afrique';$$('[data-user]').forEach(select=>select.addEventListener('change',async()=>{
