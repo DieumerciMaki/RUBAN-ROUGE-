@@ -37,11 +37,36 @@ function toolFilter(search, rows, apply) {
   return update;
 }
 
+function toolSelect(bar, label, options) {
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', label);
+  for (const [key, text] of Object.entries(options)) select.add(new Option(text, key));
+  bar.append(select);
+  return select;
+}
+
 function enhanceRoster() {
   const board = $('#roster-board'), bar = toolBar(board);
   const rows = $$('.roster-row', board);
   if (!rows.length) return bar.remove();
   const search = toolSearch(bar, 'Pseudo, UID, rôle ou pays');
+  const sort = toolSelect(bar, 'Trier les joueurs', {
+    default: 'Ordre initial', name: 'Pseudo A–Z', presence: 'Régularité décroissante'
+  });
+  const players = new Map(activePlayers().map(p => [p.pseudo, p]));
+  const name = row => $('.roster-name', row).textContent;
+  const rate = row => Number(players.get(name(row))?.presence || 0);
+  sort.onchange = () => {
+    for (const section of $('.squad-section', board)) {
+      const members = rows.filter(row => section.contains(row));
+      if (sort.value === 'name') members.sort((a,b) => name(a).localeCompare(name(b), 'fr'));
+      if (sort.value === 'presence') members.sort((a,b) => rate(b) - rate(a));
+      members.forEach((row,index) => {
+        row.parentElement.append(row);
+        $('.roster-num',row).textContent = String(index+1).padStart(2,'0');
+      });
+    }
+  };
   toolFilter(search, rows, () => {
     for (const section of $$('.squad-section', board)) {
       section.hidden = !!search.value.trim() && !$('.roster-row:not([hidden])', section);
