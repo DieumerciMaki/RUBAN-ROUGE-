@@ -663,6 +663,10 @@ class AppHandler(SimpleHTTPRequestHandler):
                     pid=int(p[2]); current=db.execute("SELECT * FROM players WHERE id=?",(pid,)).fetchone()
                     if not current:return self.json_response({"error":"Joueur introuvable"},404)
                     if not is_supreme(user) and (current["division"]!=user["division"] or current["squad"]!=user["squad"]):return self.json_response({"error":"Ce joueur appartient à une autre équipe."},403)
+                    # La modification d’un profil met aussi à jour le nom du compte lié.
+                    if not is_supreme(user) and (current["is_admin"] or db.execute(
+                            "SELECT 1 FROM users WHERE player_id=? AND access_role='admin'",(pid,)).fetchone()):
+                        return self.json_response({"error":"Profil administratif protégé."},403)
                     m={**dict(current),**data}
                     if is_supreme(user) and not current["is_admin"] and m["division"]!=current["division"]:
                         count=db.execute("SELECT COUNT(*) FROM players WHERE division=? AND is_admin=0",(m["division"],)).fetchone()[0]

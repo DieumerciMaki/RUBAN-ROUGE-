@@ -248,6 +248,13 @@ class Reports(unittest.TestCase):
         self.assertFalse(list(server.UPLOAD_DIR.iterdir()))
         self.request("alpha","PUT",path+"/attendance",200,data)
 
+    def test_admin_profile(self):
+        with closing(server.connect()) as db:
+            db.execute("UPDATE players SET squad='TEAM ALPHA (TA)' WHERE is_admin=1")
+            db.commit()
+        player=self.request("MOBUTU","GET","me",200)["player_id"]
+        self.request("alpha","PUT",f"players/{player}",403,{"pseudo":"Fake"})
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
