@@ -302,6 +302,15 @@ class Reports(unittest.TestCase):
         self.assertEqual(len(self.request("alpha","GET","players",200)),1)
         self.request("alpha","POST","admin/player-accounts",201,{**data,"username":"other"})
 
+    def test_new_account_scope(self):
+        data={"username":"beta","uid":"beta","pseudo":"Beta","password":"test-only-456",
+              "access_role":"admin","division":"BR","squad":"ÉQUIPE SPÉCIALE BR"}
+        created=self.request("alpha","POST","admin/player-accounts",201,data)
+        self.assertEqual(created["player"]["squad"],"TEAM ALPHA (TA)")
+        logged_in=self.request("","POST","auth/login",200,data)
+        self.assertEqual(logged_in["access_role"],"member")
+        self.assertEqual(logged_in["player_id"],created["player"]["id"])
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
