@@ -432,6 +432,12 @@ class Reports(unittest.TestCase):
         saved=self.request("alpha","PUT",f"players/{self.player}",200,{"uid":" 009 "})
         self.assertEqual(saved["uid"],"009")
 
+    def test_duplicate_uid_update(self):
+        self.request("alpha","POST","players",201,{"pseudo":"Beta","uid":"222"})
+        data=self.request("alpha","PUT",f"players/{self.player}",409,{"uid":"222"})
+        self.assertNotIn("UNIQUE",data["error"])
+        self.assertEqual(self.request("alpha","GET","players",200)[0]["uid"],"1")
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

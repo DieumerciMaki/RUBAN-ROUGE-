@@ -799,6 +799,8 @@ class AppHandler(SimpleHTTPRequestHandler):
                     db.commit()
                     return self.json_response(dict(db.execute("SELECT * FROM settings WHERE id=1").fetchone()))
             return self.json_response({"error":"Route introuvable"},404)
+        except sqlite3.IntegrityError:
+            return self.json_response({"error":"Pseudo, UID ou identifiant déjà utilisé."},409)
         except Exception as exc:return self.json_response({"error":str(exc)},400)
 
     def do_DELETE(self):
