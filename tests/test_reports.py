@@ -93,6 +93,11 @@ class Reports(unittest.TestCase):
         self.request("","POST","public/applications",400,{"pseudo":None,"country":"CD",
             "division":"BR","player_role":"Flex","contact":"Discord"})
 
+    def test_age_optional(self):
+        data={"pseudo":"Test","country":"CD","division":"BR","player_role":"Flex","contact":"Discord"}
+        self.request("","POST","public/applications",400,{**data,"age":"1234"})
+        self.request("","POST","public/applications",201,data)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

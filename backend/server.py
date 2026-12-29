@@ -424,10 +424,14 @@ class AppHandler(SimpleHTTPRequestHandler):
                     player_role, contact = clean("player_role", 60), clean("contact", 120)
                     if not all((pseudo,country,player_role,contact)) or division not in {"BR","MP","STAFF"}:
                         return self.json_response({"error":"Merci de compléter tous les champs obligatoires."},400)
+                    # L’âge reste facultatif et ne doit pas être tronqué.
+                    age = str(data.get("age","")).strip()
+                    if age and (not age.isdecimal() or len(age)>3 or not 1<=int(age)<=120):
+                        return self.json_response({"error":"Âge invalide."},400)
                     cur=db.execute("""INSERT INTO recruitment_applications
                       (pseudo,age,country,division,player_role,rank,contact,message)
                       VALUES(?,?,?,?,?,?,?,?)""",
-                      (pseudo,clean("age",3),country,division,player_role,clean("rank",60),contact,clean("message",1000)))
+                      (pseudo,age,country,division,player_role,clean("rank",60),contact,clean("message",1000)))
                     audit(db,None,"application.created","recruitment",pseudo,f"{division} / {country}")
                     db.commit()
                     return self.json_response({"id":cur.lastrowid,"created":True,"message":"Candidature transmise au staff Ruban Rouge."},201)
