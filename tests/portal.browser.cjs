@@ -199,3 +199,13 @@ test('invalid attachment type clears the preview', async t => {
   assert.equal(await p.inputValue('#result-screenshot'),'');
   assert.equal(await p.isVisible('#result-preview'),false);
 });
+
+test('locked sheets remain read only', async t => {
+  const p = await portal(t);
+  await view(p,'attendance');
+  await sheet(p,1);
+  await sheet(p,3);
+  for(const field of ['#save-attendance','#result-title','[data-field=kills]']){
+    assert.equal(await p.isDisabled(field),true);
+  }
+});
