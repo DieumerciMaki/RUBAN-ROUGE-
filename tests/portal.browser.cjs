@@ -63,3 +63,11 @@ test('members only see their linked performance profile', async t => {
   assert.equal(await p.isVisible('#performance-player'),false);
   assert.equal(await p.isVisible('[data-view=attendance]'),false);
 });
+
+test('captains have match access without administration', async t => {
+  const p = await portal(t,'vice_captain','Alpha');
+  assert.equal(await p.isVisible('[data-view=administration]'),false);
+  await view(p,'attendance');
+  await sheet(p,1);
+  assert.equal(await p.isEditable('#result-title'),true);
+});
