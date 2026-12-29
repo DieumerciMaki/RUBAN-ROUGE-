@@ -571,7 +571,14 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if user["access_role"]!="admin":return self.json_response({"error":"Réservé à l’administrateur"},403)
                     wid=int(p[2]); status=data.get("status")
                     if status not in {"active","resolved"}:return self.json_response({"error":"Statut invalide"},400)
-                    db.execute("UPDATE warnings SET status=?,resolved_at=CASE WHEN ?='resolved' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id=?",(status,status,wid));db.commit();return self.json_response({"id":wid,"status":status})
+                    updated=db.execute("""UPDATE warnings SET status=?,resolved_at=
+                        CASE WHEN ?='resolved' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id=?""",(status,status,wid))
+                    if not updated.rowcount:
+                        return self.json_response({"error":"Avertissement introuvable."},404)
+                    # Le motif disciplinaire reste absent du journal.
+                    audit(db,user,"warning.status_changed","warning",wid,status)
+                    db.commit()
+                    return self.json_response({"id":wid,"status":status})
                 if len(p)==3 and p[1]=="account-requests":
                     if user["access_role"]!="admin":return self.json_response({"error":"Réservé à l’administrateur"},403)
                     rid=int(p[2]); decision=data.get("decision"); request=db.execute("SELECT * FROM account_requests WHERE id=? AND status='pending'",(rid,)).fetchone()

@@ -160,6 +160,13 @@ class Reports(unittest.TestCase):
             self.assertEqual(conn.getresponse().status,404)
         self.assertEqual(len(self.request("alpha","GET","events",200)),1)
 
+    def test_warning_status(self):
+        self.request("MOBUTU","PUT","warnings/999",404,{"status":"resolved"})
+        user=self.request("alpha","GET","me",200)
+        warning=self.request("MOBUTU","POST","warnings",201,{"user_id":user["id"],"reason":"Motif"})
+        self.request("MOBUTU","PUT",f"warnings/{warning['id']}",200,{"status":"resolved"})
+        self.assertEqual(self.request("MOBUTU","GET","audit-logs",200)[0]["action"],"warning.status_changed")
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
