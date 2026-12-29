@@ -72,6 +72,13 @@ class Reports(unittest.TestCase):
         self.assertFalse(list(server.UPLOAD_DIR.iterdir()))
         self.submit(path)
 
+    def test_malformed_stats_are_not_silently_changed(self):
+        path = self.operation()
+        for value in [-1, 1.5, 2**31, True, None]:
+            self.submit(path, 400, kills=value)
+        self.submit(path, 400, won=2)
+        self.submit(path, kills=9, won=1)
+
     def test_publication_requires_separate_admin_action(self):
         event = self.request("alpha", "POST", "events", 201,
                              {"name": "Finale", "date": "2026-01-01", "squad": "TEAM APEX"})

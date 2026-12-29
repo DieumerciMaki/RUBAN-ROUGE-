@@ -547,6 +547,15 @@ class AppHandler(SimpleHTTPRequestHandler):
                     placeholders=",".join("?" for _ in player_ids)
                     valid_players=db.execute(f"SELECT COUNT(*) FROM players WHERE division=? AND squad=? AND id IN ({placeholders})",(event["division"],event["squad"],*player_ids)).fetchone()[0]
                     if valid_players!=len(set(player_ids)):return self.json_response({"error":"Le rapport contient un joueur d’une autre équipe."},403)
+                    fields=("kills","deaths","assists","damage","objective_score","placement","survival_seconds","revives","won","is_mvp")
+                    payload=[]
+                    for r in records:
+                        for field in fields:
+                            value = r.get(field,0)
+                            limit = 1 if field in {"won","is_mvp"} else 2147483647
+                            if type(value) is not int or not 0 <= value <= limit:
+                                return self.json_response({"error":f"Valeur entière attendue pour {field} (0 à {limit})."},400)
+                        payload.append((eid,r["player_id"],r["status"],*[r.get(field,0) for field in fields]))
                     screenshot_path=""
                     screenshot_data=str(data.get("screenshot_data") or "")
                     if screenshot_data:
@@ -564,10 +573,6 @@ class AppHandler(SimpleHTTPRequestHandler):
                         except (ValueError,IndexError,binascii.Error):
                             return self.json_response({"error":"Capture invalide. Utilise une image PNG, JPG ou WebP de 5 Mo maximum."},400)
                     db.execute("DELETE FROM attendance WHERE event_id=?",(eid,))
-                    fields=("kills","deaths","assists","damage","objective_score","placement","survival_seconds","revives","won","is_mvp")
-                    payload=[]
-                    for r in records:
-                        payload.append((eid,int(r["player_id"]),r["status"],*[max(0,int(r.get(field,0) or 0)) for field in fields]))
                     db.executemany("""INSERT INTO attendance(event_id,player_id,status,kills,deaths,assists,damage,objective_score,placement,survival_seconds,revives,won,is_mvp)
                       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",payload)
                     lock_update=db.execute("""UPDATE events SET result_title=?,result_summary=?,result_screenshot=?,
