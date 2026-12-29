@@ -161,4 +161,22 @@ function enhanceOperations() {
     update();
   };
 }
-function enhanceMatch() {}
+function enhanceMatch() {
+  const board = $('#attendance-board'), bar = toolBar(board);
+  const cards = $('.attendance-card', board);
+  // Une nouvelle feuille remplace les cartes précédentes et leur récapitulatif.
+  board.oninput = null;
+  if (!cards.length) return bar.remove();
+  const field = (card, key) => $('[data-field="' + key + '"]', card);
+  const played = card => ['present','late'].includes(field(card,'status').value);
+  const totals = document.createElement('output');
+  bar.append(totals);
+  function update() {
+    const active = cards.filter(played);
+    const sum = key => active.reduce((n, card) => n + Number(field(card,key).value), 0);
+    totals.textContent = active.length + ' / ' + cards.length + ' en jeu · ' +
+      sum('kills') + ' élim. · ' + sum('deaths') + ' morts · ' + sum('assists') + ' assist.';
+  }
+  board.oninput = update;
+  update();
+}

@@ -12,3 +12,4 @@
 .rr-op-links {flex:1 0 100%; display:flex; gap:8px; padding-bottom:12px; flex-wrap:wrap}
 .rr-op-links:empty {display:none}
 .rr-op-links button {font:600 11px var(--body); min-height:36px}
+#attendance-board-tools output {padding:10px 12px; background:#201315; border-left:2px solid var(--r); color:#eee; font-variant-numeric:tabular-nums}
