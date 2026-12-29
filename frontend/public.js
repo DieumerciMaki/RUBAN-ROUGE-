@@ -360,6 +360,7 @@ $('#recruit-form').addEventListener('submit',async event=>{
     });
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||'Envoi impossible');
+    if(typeof data?.message!=='string'||!data.message.trim())throw new Error('Envoi non confirmé. Vérifie auprès du staff avant de renvoyer.');
     status.textContent=data.message;
     // Ne pas effacer les retouches effectuées pendant la requête.
     if(Object.entries(payload).every(([key,value])=>form.elements.namedItem(key).value===value)){
