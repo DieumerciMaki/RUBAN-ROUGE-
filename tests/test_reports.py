@@ -322,6 +322,11 @@ class Reports(unittest.TestCase):
         self.request("","POST","auth/login",401,{"username":"digits","password":123456789})
         self.request("","POST","auth/login",200,{"username":"digits","password":"123456789"})
 
+    def test_switch_accounts(self):
+        self.request("alpha","POST","auth/login",200,{"username":"MOBUTU","password":"test-fixture-only"})
+        self.request("alpha","GET","me",401)
+        self.request("MOBUTU","GET","me",200)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

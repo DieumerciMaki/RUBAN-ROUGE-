@@ -487,6 +487,10 @@ class AppHandler(SimpleHTTPRequestHandler):
                         return self.json_response({"error":"Compte sans équipe. Contacte ton capitaine."},403)
                     # Conserver les connexions actives des autres appareils.
                     db.execute("DELETE FROM sessions WHERE expires_at<=?",(datetime.now(timezone.utc).isoformat(),))
+                    # L’ancien jeton du navigateur ne doit plus ouvrir le compte précédent.
+                    previous=SimpleCookie(self.headers.get("Cookie","")).get("rr_session")
+                    if previous:
+                        db.execute("DELETE FROM sessions WHERE token=?",(previous.value,))
                     token=secrets.token_urlsafe(32); expiry=(datetime.now(timezone.utc)+timedelta(hours=SESSION_HOURS)).isoformat()
                     db.execute("INSERT INTO sessions(token,user_id,expires_at) VALUES(?,?,?)",(token,user["id"],expiry)); db.commit()
                     safe={k:user[k] for k in ("id","username","display_name","access_role","player_id")}
