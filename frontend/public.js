@@ -233,7 +233,13 @@ $('#recruit-form').addEventListener('submit',async event=>{
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||'Envoi impossible');
     status.textContent=data.message;
-    form.reset();
+    // Ne pas effacer les retouches effectuées pendant la requête.
+    if(Object.entries(payload).every(([key,value])=>form.elements.namedItem(key).value===value)){
+      form.reset();
+    }else{
+      status.textContent+=' Les modifications faites pendant l’envoi restent dans le formulaire.';
+      $('.consent input',form).checked=false;
+    }
   }
   catch(error){
     status.classList.add('error');
