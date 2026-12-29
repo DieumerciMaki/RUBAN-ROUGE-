@@ -104,6 +104,14 @@ class Reports(unittest.TestCase):
         self.request("","POST","public/applications",409,{**data,"pseudo":"test"})
         self.request("","POST","public/applications",201,{**data,"division":"MP"})
 
+    def test_repeat_status(self):
+        data={"pseudo":"Test","country":"CD","division":"BR","player_role":"Flex","contact":"Discord"}
+        app=self.request("","POST","public/applications",201,data)
+        for _ in range(2):
+            self.request("MOBUTU","PUT",f"recruitment-applications/{app['id']}",200,{"status":"contacted"})
+        logs=self.request("MOBUTU","GET","audit-logs",200)
+        self.assertEqual(sum(r["action"]=="application.status_changed" for r in logs),1)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

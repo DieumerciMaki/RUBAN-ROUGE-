@@ -554,10 +554,14 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if user["access_role"]!="admin":return self.json_response({"error":"Réservé à l’administrateur"},403)
                     application_id=int(p[2]); status=data.get("status")
                     if status not in {"pending","contacted","accepted","rejected"}:return self.json_response({"error":"Statut invalide"},400)
-                    candidate=db.execute("SELECT pseudo,division FROM recruitment_applications WHERE id=?",(application_id,)).fetchone()
+                    db.execute("BEGIN IMMEDIATE")
+                    candidate=db.execute("SELECT pseudo,division,status FROM recruitment_applications WHERE id=?",(application_id,)).fetchone()
                     if not candidate:return self.json_response({"error":"Candidature introuvable"},404)
                     allowed_division="BR" if user["division"]=="BR" else "MP"
                     if not is_supreme(user) and candidate["division"]!=allowed_division:return self.json_response({"error":"Cette candidature appartient à une autre division."},403)
+                    # Réessayer une requête ne doit pas dupliquer le journal.
+                    if candidate["status"]==status:
+                        return self.json_response({"id":application_id,"status":status})
                     db.execute("UPDATE recruitment_applications SET status=? WHERE id=?",(status,application_id));audit(db,user,"application.status_changed","recruitment",candidate["pseudo"],status);db.commit()
                     return self.json_response({"id":application_id,"status":status})
                 if len(p)==4 and p[1]=="events" and p[3]=="publish":
