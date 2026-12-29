@@ -225,7 +225,7 @@ $('#settings-form').addEventListener('submit',async event=>{event.preventDefault
 $$('[data-open]').forEach(button=>button.addEventListener('click',()=>$('#'+button.dataset.open).showModal()));
 function squadOptions(division){return division==='BR'?['ÉQUIPE SPÉCIALE BR']:SQUADS.slice(0,4)}
 function syncSquads(){const select=$('#account-squad');select.innerHTML=squadOptions($('#account-division').value).map(name=>`<option>${esc(name)}</option>`).join('');if(!isSupreme())select.value=state.user.squad}
-function syncEventSquads(){const select=$('#event-squad');select.innerHTML=squadOptions($('#event-division').value).map(name=>`<option>${esc(name)}</option>`).join('');if(!isSupreme())select.value=state.user.squad}
+function syncEventSquads(){$('#mj-rules').hidden=$('#event-division').value!=='MJ';const select=$('#event-squad');select.innerHTML=squadOptions($('#event-division').value).map(name=>`<option>${esc(name)}</option>`).join('');if(!isSupreme())select.value=state.user.squad}
 $('#account-division').addEventListener('change',syncSquads);$('#event-division').addEventListener('change',syncEventSquads);
 function syncDivisionControls(){const division=state.user?.division||'MJ',locked=!isSupreme();$('#account-division').disabled=locked;$('#account-squad').disabled=locked;$('#event-division').disabled=locked;$('#event-squad').disabled=locked;if(locked){$('#account-division').value=division;$('#event-division').value=division}syncSquads();syncEventSquads()}
 // Même après annulation, le secret ne reste pas affiché à la réouverture.
