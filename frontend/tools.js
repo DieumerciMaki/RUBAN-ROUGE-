@@ -209,6 +209,15 @@ function enhanceOperations() {
     return true;
   });
   filter.onchange = team.onchange = type.onchange = update;
+  const reset = document.createElement('button');
+  reset.textContent = 'Effacer les filtres';
+  bar.append(reset);
+  reset.onclick = () => {
+    search.value = '';
+    filter.value = team.value = type.value = schedule.value = 'all';
+    schedule.onchange();
+    search.focus();
+  };
   schedule.onchange = () => {
     const ordered = ['next','today','week'].includes(schedule.value) ? rows.slice().reverse() : rows;
     board.append(...ordered);
