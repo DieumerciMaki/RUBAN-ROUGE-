@@ -24,3 +24,15 @@ test('Le résumé collectif conserve les deux joueurs et les statistiques BR', (
   assert.match(summary,/Bêta/);
   assert.doesNotMatch(summary,/Interne|objectif/);
 });
+
+test('La part des kills utilise seulement les participants de cette rencontre',()=>{
+  const attendance=['late','present','absent','unknown'].map((status,i)=>({
+    status,event_id:4,player_id:i+1,kills:i+1,deaths:0
+  }));
+  attendance.push({...attendance[0],event_id:9,kills:100});
+  const rows=context.scoreboardRows({id:'4'},{attendance,players:[]});
+  assert.equal(rows.length,2);
+  assert.equal(rows[0].share,1/3);
+  assert.equal(rows[1].share,2/3);
+  assert.equal(rows[1].kd,2);
+});
