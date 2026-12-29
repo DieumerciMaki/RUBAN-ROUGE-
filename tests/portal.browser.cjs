@@ -95,3 +95,12 @@ test('cancelling a role change keeps the original permission', async t => {
   await p.selectOption('[data-user="2"]','admin');
   assert.equal(await p.inputValue('[data-user="2"]'),'member');
 });
+
+test('audit pagination reveals older events without duplicates', async t => {
+  const p = await portal(t);
+  await view(p,'administration');
+  assert.equal(await p.locator('.audit-row').count(),10);
+  await p.click('#more-logs');
+  assert.equal(await p.locator('.audit-row').count(),13);
+  assert.equal(await p.isVisible('#more-logs'),false);
+});
