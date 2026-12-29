@@ -233,7 +233,11 @@ $('#player-dialog').addEventListener('close',()=>{
   $('#player-form').elements.password.value='';
   $('#player-form .form-message').textContent='';
 });
-$('#player-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;try{const payload=Object.fromEntries(new FormData(form));payload.division=isSupreme()?$('#account-division').value:state.user.division;payload.squad=isSupreme()?$('#account-squad').value:state.user.squad;await api('/admin/player-accounts',{method:'POST',body:JSON.stringify(payload)});$('#player-dialog').close();form.reset();syncDivisionControls();await refresh();toast(`Compte ${payload.username} créé dans ${payload.squad}`)}catch(e){$('.form-message',form).textContent=e.message}});
+$('#player-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;
+const button=form.querySelector("[type=submit]");
+if(button.disabled)return;
+button.disabled=true;
+try{const payload=Object.fromEntries(new FormData(form));payload.division=isSupreme()?$('#account-division').value:state.user.division;payload.squad=isSupreme()?$('#account-squad').value:state.user.squad;await api('/admin/player-accounts',{method:'POST',body:JSON.stringify(payload)});$('#player-dialog').close();form.reset();syncDivisionControls();await refresh();toast(`Compte ${payload.username} créé dans ${payload.squad}`)}catch(e){$('.form-message',form).textContent=e.message}finally{button.disabled=false}});
 $('#event-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;
 // Le réseau peut être lent pendant les scrims.
 const submit=form.querySelector('[type=submit]');
