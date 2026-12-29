@@ -201,6 +201,10 @@ function enhanceMatch() {
     totals.textContent = active.length + ' / ' + cards.length + ' en jeu · ' +
       sum('kills') + ' élim. · ' + sum('deaths') + ' morts · ' + sum('assists') + ' assist.';
     const mvp = active.find(card => field(card,'is_mvp').checked);
+    // Les champs dépendent du mode de la rencontre.
+    totals.textContent += field(cards[0],'damage')
+      ? ' · ' + sum('damage') + ' dégâts · ' + sum('revives') + ' sauvetages'
+      : ' · ' + sum('objective_score') + ' pts objectif';
     if (mvp) totals.textContent += ' · MVP ' + $('header strong',mvp).textContent;
   }
   if (!field(cards[0],'status').disabled) {
