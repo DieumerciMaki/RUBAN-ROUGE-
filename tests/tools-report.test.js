@@ -21,3 +21,9 @@ test('Aucune statistique ni distinction sur une ligne non jouée', () => {
   assert.equal(context.reportInputError(checked,false), true);
   assert.equal(context.reportInputError(checked,true), false);
 });
+
+test('La recherche unifie accents, apostrophes et chiffres pleine largeur',()=>{
+  assert.equal(context.toolSearchKey('ÉQUIPE D’ŒIL Ａ１２３'),"equipe d'oeil a123");
+  assert.equal(context.toolSearchKey('𝘿𝘼𝙍𝙆'),'dark');
+  assert.equal(context.toolSearchKey('R><R'),'r><r');
+});
