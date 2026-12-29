@@ -239,6 +239,15 @@ class Reports(unittest.TestCase):
         self.assertEqual(self.request("alpha","GET","warnings",200),[])
         self.request("alpha","PUT",f"warnings/{warning['id']}",403,{"status":"resolved"})
 
+    def test_capture_rollback(self):
+        path=self.operation()
+        data={"result_title":"Match","records":[{"player_id":self.player,"status":"present"}],
+              "screenshot_data":"data:image/png;base64,iVBORw0KGgo="}
+        with patch.object(server,"audit",side_effect=ValueError("Échec SQL")):
+            self.request("alpha","PUT",path+"/attendance",400,data)
+        self.assertFalse(list(server.UPLOAD_DIR.iterdir()))
+        self.request("alpha","PUT",path+"/attendance",200,data)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

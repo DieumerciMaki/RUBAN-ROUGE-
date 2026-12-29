@@ -741,7 +741,7 @@ class AppHandler(SimpleHTTPRequestHandler):
                             valid_signature=(mime=="image/png" and raw.startswith(b"\x89PNG\r\n\x1a\n")) or (mime=="image/jpeg" and raw.startswith(b"\xff\xd8\xff")) or (mime=="image/webp" and raw.startswith(b"RIFF") and raw[8:12]==b"WEBP")
                             if not valid_signature:raise ValueError("signature")
                             filename=f"result-{eid}-{secrets.token_hex(6)}.{extensions[mime]}"
-                            (UPLOAD_DIR/filename).write_bytes(raw);screenshot_path=f"/uploads/{filename}"
+                            screenshot_path=f"/uploads/{filename}"
                         except (ValueError,IndexError,binascii.Error):
                             return self.json_response({"error":"Capture invalide. Utilise une image PNG, JPG ou WebP de 5 Mo maximum."},400)
                     db.execute("DELETE FROM attendance WHERE event_id=?",(eid,))
@@ -752,7 +752,20 @@ class AppHandler(SimpleHTTPRequestHandler):
                       (title,summary,screenshot_path,user["id"],eid))
                     if lock_update.rowcount != 1:return self.json_response({"error":"Le rapport vient d’être envoyé par un autre capitaine."},409)
                     audit(db,user,"performance.report_saved","event",event["name"],f"{len(records)} joueurs / verrouillé")
-                    db.commit()
+                    # Écrire après validation SQL et retirer uniquement notre fichier si la transaction échoue.
+                    if screenshot_path:
+                        destination=UPLOAD_DIR/filename
+                        with destination.open("xb") as image:
+                            try:
+                                image.write(raw)
+                                image.close()
+                                db.commit()
+                            except Exception:
+                                image.close()
+                                destination.unlink(missing_ok=True)
+                                raise
+                    else:
+                        db.commit()
                     return self.json_response({"saved":len(records),"locked":True,"players":scoped_players(db,user)})
                 if p==["api","settings"]:
                     if not is_supreme(user): return self.json_response({"error":"Réservé à MOBUTU."},403)
