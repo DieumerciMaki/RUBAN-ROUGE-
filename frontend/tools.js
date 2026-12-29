@@ -101,6 +101,7 @@ function enhanceRoster() {
     }
   };
   const refreshRoster = toolFilter(search, rows, () => {
+    bar.querySelector('textarea')?.remove();
     for (const section of $$('.squad-section', board)) {
       section.hidden = !!(search.value.trim() || role.value || experience.value !== 'all') && !$('.roster-row:not([hidden])', section);
     }
@@ -133,6 +134,17 @@ function enhanceRoster() {
     }
   };
   bar.append(copy);
+  const reset = document.createElement('button');
+  reset.textContent = 'Tout réinitialiser';
+  reset.onclick = () => {
+    search.value = role.value = '';
+    experience.value = 'all';
+    sort.value = 'default';
+    sort.onchange();
+    refreshRoster();
+    search.focus();
+  };
+  bar.append(reset);
 }
 
 function foldCalendarLine(line) {
