@@ -228,6 +228,19 @@ function syncSquads(){const select=$('#account-squad');select.innerHTML=squadOpt
 function syncEventSquads(){$('#mj-rules').hidden=$('#event-division').value!=='MJ';const select=$('#event-squad');select.innerHTML=squadOptions($('#event-division').value).map(name=>`<option>${esc(name)}</option>`).join('');if(!isSupreme())select.value=state.user.squad}
 $('#account-division').addEventListener('change',syncSquads);$('#event-division').addEventListener('change',syncEventSquads);
 function syncDivisionControls(){const division=state.user?.division||'MJ',locked=!isSupreme();$('#account-division').disabled=locked;$('#account-squad').disabled=locked;$('#event-division').disabled=locked;$('#event-squad').disabled=locked;if(locked){$('#account-division').value=division;$('#event-division').value=division}syncSquads();syncEventSquads()}
+const initialPassword=$('#player-form').elements.password;
+function revealInitial(visible){
+  initialPassword.type=visible?'text':'password';
+  $('#show-initial').textContent=(visible?'Masquer':'Afficher')+' le mot de passe';
+}
+$('#show-initial').onclick=()=>revealInitial(initialPassword.type==='password');
+$('#generate-pass').onclick=()=>{
+  // 18 octets produisent 24 caractères Base64 sans remplissage.
+  initialPassword.value=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))));
+  revealInitial(true);
+  initialPassword.select();
+};
+$('#player-dialog').addEventListener('close',()=>revealInitial(false));
 // Même après annulation, le secret ne reste pas affiché à la réouverture.
 $('#player-dialog').addEventListener('close',()=>{
   $('#player-form').elements.password.value='';
