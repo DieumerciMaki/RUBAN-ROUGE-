@@ -223,6 +223,13 @@ try{await api('/users/'+select.dataset.user,{method:'PUT',body:JSON.stringify({a
 $('#settings-form').addEventListener('submit',async event=>{event.preventDefault();try{await api('/settings',{method:'PUT',body:JSON.stringify({team_name:$('#setting-name').value,region:$('#setting-region').value})});await refresh();toast('Identité enregistrée')}catch(e){toast(e.message,true)}});
 
 $$('[data-open]').forEach(button=>button.addEventListener('click',()=>$('#'+button.dataset.open).showModal()));
+$('#event-dialog').addEventListener('beforetoggle',event=>{
+  if(event.newState!=='open')return;
+  const input=$('#event-form').elements.date;
+  const now=new Date();
+  // Les dates du calendrier sont locales et ne doivent pas basculer à minuit UTC.
+  if(!input.value)input.value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+});
 function squadOptions(division){return division==='BR'?['ÉQUIPE SPÉCIALE BR']:SQUADS.slice(0,4)}
 function syncSquads(){const select=$('#account-squad');select.innerHTML=squadOptions($('#account-division').value).map(name=>`<option>${esc(name)}</option>`).join('');if(!isSupreme())select.value=state.user.squad}
 function syncEventSquads(){$('#mj-rules').hidden=$('#event-division').value!=='MJ';const select=$('#event-squad');select.innerHTML=squadOptions($('#event-division').value).map(name=>`<option>${esc(name)}</option>`).join('');if(!isSupreme())select.value=state.user.squad}
