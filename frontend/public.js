@@ -48,7 +48,7 @@ async function loadPublicData(){
   }catch(error){
     alert.hidden=false;
     $('#event-list').textContent='Calendrier indisponible pour le moment.';
-    for(const lane of $('.public-result-empty'))lane.textContent='Résultats indisponibles pour le moment.';
+    for(const lane of $$('.public-result-empty'))lane.textContent='Résultats indisponibles pour le moment.';
   }finally{
     clearTimeout(timer);
     retry.disabled=false;
@@ -94,7 +94,7 @@ function renderPeople(tab){
   if(!people.length){$('#people-grid').innerHTML=`<div class="empty-roster"><div><strong>Roster ${tab.toUpperCase()} en préparation</strong><p>La composition officielle sera publiée ici dès sa validation. Tu peux déjà proposer ton profil au staff.</p><a class="text-link" href="#recrutement">Déposer une candidature ↗</a></div></div>`;return}
   $('#people-grid').innerHTML=people.map(person=>`<article class="person-card" style="--person-color:${escapeHtml(person.color||'#f02b35')}"><div class="person-avatar">${escapeHtml(initials(person.pseudo))}</div><div class="person-meta"><small>${tab==='staff'?'DIRECTION':escapeHtml(person.squad||'ROSTER '+tab.toUpperCase())}</small><h3>${escapeHtml(person.pseudo)}</h3><p>${escapeHtml(person.role||'Membre')}${person.nat?' · '+escapeHtml(person.nat):''}</p></div></article>`).join('')
 }
-const tabs=$('.tabs button');
+const tabs=$$('.tabs button');
 function activateRoster(tab){
   search.value="";
   tabs.forEach(item=>{
@@ -138,20 +138,20 @@ function suggestRoles(){
 }
 division.addEventListener('change',suggestRoles);
 $('#recruit-form').addEventListener('reset',()=>queueMicrotask(suggestRoles));
-$('[data-division]').forEach(link=>link.addEventListener('click',()=>{
+$$('[data-division]').forEach(link=>link.addEventListener('click',()=>{
   division.value=link.dataset.division;
   suggestRoles();
 }));
 suggestRoles();
 
 // Un champ ne contenant que des espaces satisfait « required » mais pas le serveur.
-for(const field of $('#recruit-form input[name][required]')){
+for(const field of $$('#recruit-form input[name][required]')){
   field.addEventListener('input',()=>field.setCustomValidity(''));
 }
 $('#recruit-form').addEventListener('submit',async event=>{
   event.preventDefault();const form=event.currentTarget;const button=$('.submit-btn',form);
   if(button.disabled)return;
-  for(const field of $('input[name][required]',form)){
+  for(const field of $$('input[name][required]',form)){
     if(field.value.trim())continue;
     field.setCustomValidity('Merci de renseigner ce champ.');
     field.reportValidity();
