@@ -508,6 +508,8 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if division not in {"MJ","BR"}:return self.json_response({"error":"Division invalide"},400)
                     if not valid_squad(division,squad):
                         return self.json_response({"error":"Équipe invalide"},400)
+                    # Réserver le droit d’écrire avant de compter les places restantes.
+                    db.execute("BEGIN IMMEDIATE")
                     division_count=db.execute("SELECT COUNT(*) FROM players WHERE is_admin=0 AND division=?",(division,)).fetchone()[0]
                     if division_count>=30:return self.json_response({"error":f"La division {division} a atteint sa capacité de 30 joueurs."},409)
                     role=str(data.get("role") or "Joueur")[:60]; nat=str(data.get("nat") or "—")[:30]
@@ -521,6 +523,7 @@ class AppHandler(SimpleHTTPRequestHandler):
                 user=self.require(db,{"admin","vice_captain"})
                 if not user:return
                 if p == ["api","players"]:
+                    db.execute("BEGIN IMMEDIATE")
                     division=str(data.get("division") or user["division"]).upper() if is_supreme(user) else user["division"]
                     squad=(data.get("squad") or ("ÉQUIPE SPÉCIALE BR" if division=="BR" else "TEAM APEX")) if is_supreme(user) else user["squad"]
                     if not valid_squad(division,squad):
@@ -590,9 +593,12 @@ class AppHandler(SimpleHTTPRequestHandler):
                     return self.json_response({"id":wid,"status":status})
                 if len(p)==3 and p[1]=="account-requests":
                     if user["access_role"]!="admin":return self.json_response({"error":"Réservé à l’administrateur"},403)
+                    db.execute("BEGIN IMMEDIATE")
                     rid=int(p[2]); decision=data.get("decision"); request=db.execute("SELECT * FROM account_requests WHERE id=? AND status='pending'",(rid,)).fetchone()
                     if not request:return self.json_response({"error":"Demande introuvable ou déjà traitée"},404)
                     if decision=="approved":
+                        if db.execute("SELECT COUNT(*) FROM players WHERE is_admin=0 AND division='MJ'").fetchone()[0]>=30:
+                            return self.json_response({"error":"Division MJ complète."},409)
                         uid=f"ACCOUNT-{request['username'].upper()}";cur=db.execute("INSERT INTO players(pseudo,uid) VALUES(?,?)",(request["display_name"],uid))
                         db.execute("INSERT INTO users(username,password_hash,display_name,player_id,approved) VALUES(?,?,?,?,1)",(request["username"],request["password_hash"],request["display_name"],cur.lastrowid))
                     elif decision!="rejected":return self.json_response({"error":"Décision invalide"},400)
@@ -623,10 +629,15 @@ class AppHandler(SimpleHTTPRequestHandler):
                     return self.json_response({"id":eid,"published":True})
                 if user["access_role"] not in {"admin","vice_captain"}:return self.json_response({"error":"Permission refusée"},403)
                 if len(p)==3 and p[1]=="players":
+                    db.execute("BEGIN IMMEDIATE")
                     pid=int(p[2]); current=db.execute("SELECT * FROM players WHERE id=?",(pid,)).fetchone()
                     if not current:return self.json_response({"error":"Joueur introuvable"},404)
                     if not is_supreme(user) and (current["division"]!=user["division"] or current["squad"]!=user["squad"]):return self.json_response({"error":"Ce joueur appartient à une autre équipe."},403)
                     m={**dict(current),**data}
+                    if is_supreme(user) and not current["is_admin"] and m["division"]!=current["division"]:
+                        count=db.execute("SELECT COUNT(*) FROM players WHERE division=? AND is_admin=0",(m["division"],)).fetchone()[0]
+                        if count>=30:
+                            return self.json_response({"error":"Division complète."},409)
                     if not is_supreme(user):m["division"]=user["division"];m["squad"]=user["squad"]
                     if not valid_squad(m["division"],m["squad"]):
                         return self.json_response({"error":"Équipe invalide"},400)

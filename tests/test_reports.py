@@ -172,6 +172,14 @@ class Reports(unittest.TestCase):
         self.request("MOBUTU","POST","players",400,data)
         self.request("MOBUTU","PUT",f"players/{self.player}",400,data)
 
+    def test_transfer_limit(self):
+        with closing(server.connect()) as db:
+            db.executemany("INSERT INTO players(pseudo,uid,division,squad) VALUES(?,?,'BR','ÉQUIPE SPÉCIALE BR')",
+                           [(f"P{i}",f"BR{i}") for i in range(30)])
+            db.commit()
+        self.request("MOBUTU","PUT",f"players/{self.player}",409,
+                     {"division":"BR","squad":"ÉQUIPE SPÉCIALE BR"})
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
