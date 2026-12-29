@@ -7,7 +7,19 @@ const typeLabel={scrim:'SCRIM',tournament:'TOURNOI',league:'LIGUE'};
 const roleLabel={admin:'ADMINISTRATEUR',vice_captain:'CAPITAINE',member:'JOUEUR'};
 const statusLabel={present:'PRÉSENT',late:'RETARD',absent:'ABSENT',unknown:'NON RENSEIGNÉ'};
 
-async function api(path,options={}){const response=await fetch('/api'+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||`Erreur ${response.status}`);return data}
+async function api(path,options={}){
+  const response=await fetch('/api'+path,{...options,headers:{'Content-Type':'application/json',...options.headers}});
+  // Une session expirée doit aussi effacer les données privées du DOM.
+  if(response.status===401 && state.user && path!=='/auth/login'){
+    $('#shell').hidden=true;
+    location.reload();
+    throw new Error('Session expirée');
+  }
+  const data=await response.json().catch(()=>null);
+  if(!response.ok)throw new Error(data?.error||'Erreur '+response.status);
+  if(data===null)throw new Error('Réponse du serveur illisible');
+  return data;
+}
 // Un ancien délai ne doit pas effacer le message suivant.
 let toastTimer;
 function toast(message,error=false){const el=$('#toast');el.textContent=message;el.style.borderColor=error?'#ff737b':'#f02b35';el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),error?6500:3800)}
