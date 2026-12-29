@@ -177,6 +177,19 @@ function enhanceMatch() {
     totals.textContent = active.length + ' / ' + cards.length + ' en jeu · ' +
       sum('kills') + ' élim. · ' + sum('deaths') + ' morts · ' + sum('assists') + ' assist.';
   }
+  if (!field(cards[0],'status').disabled) {
+    const fill = document.createElement('button');
+    fill.textContent = 'Marquer les non renseignés présents';
+    fill.onclick = () => {
+      // Les absences et retards déjà renseignés restent prioritaires.
+      for (const card of cards) {
+        const status = field(card,'status');
+        if (status.value === 'unknown') status.value = 'present';
+      }
+      update();
+    };
+    bar.append(fill);
+  }
   board.oninput = update;
   update();
 }
