@@ -91,7 +91,9 @@
       <div class="section-number">05 / EFFECTIF</div>
       <div class="roster-head reveal"><div><span class="kicker">VISAGES DU RUBAN</span><h2>NOTRE <em>ÉQUIPE.</em></h2></div><div class="tabs" role="tablist" aria-label="Effectif"><button class="active" data-tab="staff">Direction</button><button data-tab="br">BR spécial</button><button data-tab="mp">MJ</button></div></div>
       <label class="roster-search" hidden>Rechercher dans l’effectif<input type="search" id="roster-search" placeholder="Pseudo, équipe ou rôle"><output for="roster-search" aria-live="polite"></output></label>
-      <div class="roster-controls" hidden><select id="squad-filter" aria-label="Filtrer par équipe"></select></div>
+      <div class="roster-controls" hidden><select id="squad-filter" aria-label="Filtrer par équipe"></select>
+        <select id="roster-order" aria-label="Trier les joueurs"><option value="">Ordre initial</option><option value="pseudo">Pseudo</option><option value="role">Rôle</option><option value="squad">Équipe</option></select>
+      </div>
       <div class="people-grid" id="people-grid" role="tabpanel" tabindex="0"><div class="loading-card">Chargement de l’effectif…</div></div>
     </section>
 

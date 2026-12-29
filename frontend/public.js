@@ -95,6 +95,8 @@ const search=$('#roster-search');
 search.addEventListener('input',()=>renderPeople($('.tabs .active').dataset.tab));
 const squadFilter=$('#squad-filter');
 squadFilter.onchange=()=>renderPeople($('.tabs .active').dataset.tab);
+const rosterOrder=$('#roster-order');
+rosterOrder.onchange=squadFilter.onchange;
 function renderPeople(tab){
   const roster=tab==='staff'?OFFICIAL_STAFF:publicData.people.filter(person=>category(person)===tab);
   const query=searchable(search.value.trim());
@@ -104,7 +106,7 @@ function renderPeople(tab){
   squadFilter.replaceChildren(new Option('Toutes les équipes',''),...squads.map(name=>new Option(name,name)));
   if(squads.includes(previous))squadFilter.value=previous;
   squadFilter.hidden=squads.length<2;
-  $('.roster-controls').hidden=tab==='staff'||!roster.length||squadFilter.hidden;
+  $('.roster-controls').hidden=tab==='staff'||!roster.length;
   // Chaque mot peut correspondre à un champ différent de la même fiche.
   const tokens=query.split(/\s+/);
   const people=roster.filter(p=>{
@@ -112,6 +114,8 @@ function renderPeople(tab){
     const profile=searchable([p.pseudo,p.squad,p.role,p.nat].join(' '));
     return tokens.every(word=>profile.includes(word));
   });
+  const sortKey=rosterOrder.value;
+  if(sortKey)people.sort((a,b)=>String(a[sortKey]||'').localeCompare(b[sortKey]||'','fr',{numeric:true}));
   $('.roster-search output').textContent=people.length+' sur '+roster.length+' profil'+(roster.length>1?'s':'');
   if(!people.length&&query){
     $('#people-grid').textContent='Aucun joueur trouvé. Essaie un autre pseudo, pays ou rôle.';
