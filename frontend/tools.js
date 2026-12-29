@@ -171,6 +171,10 @@ function enhanceOperations() {
   const filter = toolSelect(bar, 'État du rapport', {
     all: 'Tous les rapports', open: 'À remplir', sent: 'Internes', public: 'Publiés'
   });
+  const squads = [...new Set(state.events.map(e => e.squad))];
+  const team = toolSelect(bar, 'Équipe concernée', {all:'Toutes les équipes', ...Object.fromEntries(squads.map(s=>[s,s]))});
+  team.hidden = squads.length <= 1;
+  const type = toolSelect(bar, 'Format de compétition', {all:'Tous les formats', ...typeLabel});
   const schedule = toolSelect(bar, 'Période', {
     all:'Toutes les dates', next:'À venir', past:'Passées'
   });
@@ -190,13 +194,15 @@ function enhanceOperations() {
   }, row => {
     const event = eventOf(row);
     if (schedule.value === 'next' && starts(row) < Date.now()) return false;
+    if (team.value !== 'all' && team.value !== event.squad) return false;
+    if (type.value !== 'all' && type.value !== event.type) return false;
     if (schedule.value === 'past' && starts(row) >= Date.now()) return false;
     if (filter.value === 'open') return !event.report_submitted_at;
     if (filter.value === 'sent') return event.report_submitted_at && !event.is_published;
     if (filter.value === 'public') return event.is_published;
     return true;
   });
-  filter.onchange = update;
+  filter.onchange = team.onchange = type.onchange = update;
   schedule.onchange = () => {
     const ordered = schedule.value === 'next' ? rows.slice().reverse() : rows;
     board.append(...ordered);
