@@ -90,7 +90,23 @@ async function initThree(){
     scene.add(new THREE.AmbientLight(0xffffff,1.25));const key=new THREE.PointLight(0xff2635,45,14);key.position.set(4,3,4);scene.add(key);const rim=new THREE.PointLight(0xffffff,18,12);rim.position.set(-3,-2,5);scene.add(rim);
     let pointer={x:0,y:0};window.addEventListener('pointermove',e=>{pointer.x=(e.clientX/innerWidth-.5)*.45;pointer.y=(e.clientY/innerHeight-.5)*.3});
     const resize=()=>{const rect=canvas.getBoundingClientRect();renderer.setSize(rect.width,rect.height,false);camera.aspect=rect.width/rect.height;camera.updateProjectionMatrix();group.position.x=rect.width<800?1.35:2.25};resize();window.addEventListener('resize',resize);
-    const clock=new THREE.Clock();function animate(){const t=clock.getElapsedTime();group.rotation.y=t*.14+pointer.x;group.rotation.x=Math.sin(t*.32)*.12+pointer.y;ribbon.rotation.z=t*.08;core.rotation.y=-t*.12;renderer.render(scene,camera);requestAnimationFrame(animate)}animate()
+    const clock=new THREE.Clock();function animate(){const t=clock.getElapsedTime();group.rotation.y=t*.14+pointer.x;group.rotation.x=Math.sin(t*.32)*.12+pointer.y;ribbon.rotation.z=t*.08;core.rotation.y=-t*.12;renderer.render(scene,camera);frame=requestAnimationFrame(animate)}
+    let frame=null,inView=false;
+    const motion=matchMedia('(prefers-reduced-motion:reduce)');
+    function syncAnimation(){
+      const active=inView&&!document.hidden&&!motion.matches;
+      if(active && frame===null)animate();
+      else if(!active && frame!==null){
+        cancelAnimationFrame(frame);
+        frame=null;
+      }
+    }
+    new IntersectionObserver(([entry])=>{
+      inView=entry.isIntersecting;
+      syncAnimation();
+    }).observe(canvas);
+    motion.addEventListener('change',syncAnimation);
+    document.addEventListener('visibilitychange',syncAnimation);
   }catch(error){console.info('Mode graphique simplifié actif.')}
 }
 initThree();
