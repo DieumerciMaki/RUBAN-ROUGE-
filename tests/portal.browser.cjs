@@ -209,3 +209,13 @@ test('locked sheets remain read only', async t => {
     assert.equal(await p.isDisabled(field),true);
   }
 });
+
+test('cancelling logout preserves drafts', async t => {
+  const p = await portal(t);
+  await view(p,'attendance');
+  await sheet(p,1);
+  await p.fill('#result-summary','Brouillon');
+  p.once('dialog',d=>d.dismiss());
+  await p.evaluate(()=>document.querySelector('#logout').click());
+  assert.equal(await p.inputValue('#result-summary'),'Brouillon');
+});
