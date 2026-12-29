@@ -53,13 +53,26 @@ function renderResults(){
 
 function category(person){if((person.division||'').toUpperCase()==='BR')return 'br';if((person.division||'').toUpperCase()==='MJ')return 'mp';const role=(person.role||'').toLowerCase();if(/battle|\bbr\b/.test(role))return 'br';if(/multi|\bmj\b|\bmp\b|slayer|sniper|flex|support|igl/.test(role))return 'mp';return 'member'}
 function initials(name){return name.replace(/\s*R><R\s*$/i,'').split(/\s+/).map(part=>part[0]).join('').slice(0,2).toUpperCase()||'RR'}
+// Uniformiser les accents pour que « equipe » retrouve aussi « Équipe ».
+const searchable=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+const search=$('#roster-search');
+search.addEventListener('input',()=>renderPeople($('.tabs .active').dataset.tab));
 function renderPeople(tab){
-  const people=tab==='staff'?OFFICIAL_STAFF:publicData.people.filter(person=>category(person)===tab);
+  const roster=tab==='staff'?OFFICIAL_STAFF:publicData.people.filter(person=>category(person)===tab);
+  const query=searchable(search.value.trim());
+  $('.roster-search').hidden=tab==='staff'||!roster.length;
+  const people=roster.filter(p=>searchable([p.pseudo,p.squad,p.role].join(' ')).includes(query));
+  $('.roster-search output').textContent=people.length+' / '+roster.length;
+  if(!people.length&&query){
+    $('#people-grid').textContent='Aucun joueur trouvé. Essaie un autre pseudo ou rôle.';
+    return;
+  }
   if(!people.length){$('#people-grid').innerHTML=`<div class="empty-roster"><div><strong>Roster ${tab.toUpperCase()} en préparation</strong><p>La composition officielle sera publiée ici dès sa validation. Tu peux déjà proposer ton profil au staff.</p><a class="text-link" href="#recrutement">Déposer une candidature ↗</a></div></div>`;return}
   $('#people-grid').innerHTML=people.map(person=>`<article class="person-card" style="--person-color:${escapeHtml(person.color||'#f02b35')}"><div class="person-avatar">${escapeHtml(initials(person.pseudo))}</div><div class="person-meta"><small>${tab==='staff'?'DIRECTION':escapeHtml(person.squad||'ROSTER '+tab.toUpperCase())}</small><h3>${escapeHtml(person.pseudo)}</h3><p>${escapeHtml(person.role||'Membre')}${person.nat?' · '+escapeHtml(person.nat):''}</p></div></article>`).join('')
 }
 const tabs=$('.tabs button');
 function activateRoster(tab){
+  search.value="";
   tabs.forEach(item=>{
     const active=item===tab;
     item.classList.toggle('active',active);

@@ -36,3 +36,4 @@
 .skip-main{position:fixed;z-index:100;top:10px;left:12px;padding:12px;background:#fff;color:#111;transform:translateY(-160%)}.skip-main:focus{transform:none}
 body :is(summary,button,input,textarea,select,a):focus-visible{outline:3px solid #ff3946;outline-offset:3px;box-shadow:0 0 0 3px #111}
 @media(prefers-reduced-motion:reduce){#hero-canvas,.cursor-glow{display:none}.pulse,.signal-bar div{animation:none}}
+.roster-search:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0;font:600 14px var(--display);color:#333}.roster-search input{min-width:0;width:min(100%,340px);padding:13px;color:#111;background:#fff;border:1px solid #888}.person-meta{overflow-wrap:anywhere}
