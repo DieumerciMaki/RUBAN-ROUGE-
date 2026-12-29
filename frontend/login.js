@@ -15,6 +15,10 @@
   }
 
   reveal.addEventListener('click', () => showPassword(password.type === 'password'));
+  // Le joueur peut changer d’application pendant la connexion.
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)showPassword(false);
+  });
   function checkCaps(event) {
     const message = event.getModifierState?.('CapsLock') ? 'Verr. maj. activé' : '';
     if (caps.textContent !== message) caps.textContent = message;
