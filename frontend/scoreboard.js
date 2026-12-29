@@ -1,3 +1,22 @@
+function scoreboardSummary(event, rows, personalId) {
+  // Ne jamais inclure les autres joueurs dans une copie du score individuel.
+  const individual = personalId != null;
+  const selected = individual ? rows.filter(r => Number(r.player_id) === Number(personalId)) : rows;
+  const kills = selected.reduce((sum, r) => sum + Number(r.kills), 0);
+  const label = individual ? 'Score individuel' :
+    kills + (kills===1?' élimination':' éliminations') + ' · ' + selected.length + (selected.length===1?' joueur':' joueurs');
+  return [
+    (event.is_published ? 'Ruban Rouge' : 'Interne · Ruban Rouge') + ' / ' + event.squad,
+    event.date + ' · ' + (event.result_title || event.name),
+    label,
+    ...selected.map(r => (r.is_mvp ? '★ MVP ' : '') + r.name + ' · ' +
+      [r.kills, r.deaths, r.assists].join('/') + ' K/M/A · ' +
+      (event.division === 'BR'
+        ? [r.placement && 'Top ' + r.placement, r.damage + ' dégâts', r.revives + (r.revives===1?' sauvetage':' sauvetages')].filter(Boolean).join(' · ')
+        : r.objective_score + ' pts objectif'))
+  ].join('\n');
+}
+
 function renderScoreboard(root, event, state) {
   const players = new Map(state.players.map(p => [Number(p.id), p.pseudo]));
   const rows = state.attendance
@@ -46,7 +65,7 @@ function renderScoreboard(root, event, state) {
   table.setAttribute('aria-label', 'Statistiques individuelles du match');
   const header = add(add(table, 'thead'), 'tr');
   const body = add(table, 'tbody');
-  // Le résumé reste collectif même lorsque l’affichage personnel est activé.
+  // La copie suit le filtre, mais la part des kills reste calculée sur toute l’équipe.
   let personal = false;
   if (rows.length>1 && rows.some(r=>Number(r.player_id)===Number(state.user?.player_id))) {
     const mine = add(bar, 'button', 'Mon score uniquement');
@@ -54,6 +73,8 @@ function renderScoreboard(root, event, state) {
     mine.setAttribute('aria-pressed','false');
     mine.onclick = () => {
       personal = !personal;
+      copy.textContent = personal ? 'Copier mon score' : 'Copier le résumé';
+      feedback.replaceChildren();
       mine.setAttribute('aria-pressed',String(personal));
       mine.textContent = personal ? 'Voir toute l’équipe' : 'Mon score uniquement';
       for (const row of body.rows) row.hidden = personal && !row.classList.contains('rr-score-me');
@@ -106,16 +127,7 @@ function renderScoreboard(root, event, state) {
   sort('kills');
 
   copy.onclick = async () => {
-    const summary = [
-      (event.is_published ? 'Ruban Rouge' : 'Interne · Ruban Rouge') + ' / ' + event.squad,
-      event.date + ' · ' + (event.result_title || event.name),
-      totalKills + (totalKills===1?' élimination':' éliminations') + ' · ' + rows.length + (rows.length===1?' joueur':' joueurs'),
-      ...rows.map(r => (r.is_mvp ? '★ MVP ' : '') + r.name + ' · ' +
-        [r.kills, r.deaths, r.assists].join('/') + ' K/M/A · ' +
-        (event.division === 'BR'
-          ? [r.placement && 'Top ' + r.placement, r.damage + ' dégâts', r.revives + (r.revives===1?' sauvetage':' sauvetages')].filter(Boolean).join(' · ')
-          : r.objective_score + ' pts objectif'))
-    ].join('\n');
+    const summary = scoreboardSummary(event, rows, personal ? state.user.player_id : null);
     try {
       await navigator.clipboard.writeText(summary);
       feedback.textContent = 'Résumé copié.';
