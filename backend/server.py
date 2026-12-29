@@ -345,7 +345,15 @@ class AppHandler(SimpleHTTPRequestHandler):
                     events = rows(db,"""SELECT name,type,date,time,division,squad FROM events
                       WHERE date >= date('now','localtime') AND report_submitted_at IS NULL
                       ORDER BY date,time,id LIMIT 6""")
-                    results = rows(db,"""SELECT e.id,e.name,e.type,e.division,e.date,e.result_title,e.result_summary,e.result_screenshot,
+                    # Limiter avant la jointure pour préserver les deux divisions et leurs statistiques.
+                    results = rows(db,"""WITH latest AS (
+                      SELECT id FROM (SELECT id FROM events WHERE is_published=1 AND report_submitted_at IS NOT NULL
+                        AND division='BR' ORDER BY report_submitted_at DESC,id DESC LIMIT 6)
+                      UNION ALL
+                      SELECT id FROM (SELECT id FROM events WHERE is_published=1 AND report_submitted_at IS NOT NULL
+                        AND division='MJ' ORDER BY report_submitted_at DESC,id DESC LIMIT 6)
+                    )
+                      SELECT e.id,e.name,e.type,e.division,e.squad,e.date,e.result_title,e.result_summary,e.result_screenshot,
                       COUNT(CASE WHEN a.status IN ('present','late') THEN 1 END) participants,
                       COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN a.kills ELSE 0 END),0) kills,
                       COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN a.deaths ELSE 0 END),0) deaths,
@@ -354,9 +362,8 @@ class AppHandler(SimpleHTTPRequestHandler):
                       (SELECT p.pseudo FROM attendance ma JOIN players p ON p.id=ma.player_id
                        WHERE ma.event_id=e.id AND ma.status IN ('present','late') AND ma.is_mvp=1
                        ORDER BY ma.player_id LIMIT 1) mvp
-                      FROM events e LEFT JOIN attendance a ON a.event_id=e.id
-                      WHERE e.is_published=1 AND e.report_submitted_at IS NOT NULL GROUP BY e.id
-                      ORDER BY e.report_submitted_at DESC LIMIT 6""")
+                      FROM latest JOIN events e ON e.id=latest.id LEFT JOIN attendance a ON a.event_id=e.id
+                      GROUP BY e.id ORDER BY e.report_submitted_at DESC,e.id DESC""")
                     return self.json_response({"settings":settings,"people":people,"events":events,"results":results})
                 user = self.require(db)
                 if not user: return

@@ -94,7 +94,7 @@ class Reports(unittest.TestCase):
         self.submit(path, is_mvp=1)
 
     def test_notes_are_private(self):
-        self.operation(notes="stratégie secrète")
+        self.operation(date="2999-01-01", notes="stratégie secrète")
         self.assertNotIn("notes", self.request("", "GET", "public", 200)["events"][0])
         self.assertEqual(self.request("alpha", "GET", "events", 200)[0]["notes"], "stratégie secrète")
 
@@ -109,6 +109,16 @@ class Reports(unittest.TestCase):
             self.operation(date=date)
         events = self.request("", "GET", "public", 200)["events"]
         self.assertEqual([e["date"] for e in events], ["2999-01-01","2999-02-01"])
+
+    def test_neither_division_crowds_out_the_other(self):
+        with closing(server.connect()) as db:
+            db.executemany("""INSERT INTO events(name,type,date,division,is_published,report_submitted_at)
+                VALUES('Finale','scrim','2026-01-01',?,1,CURRENT_TIMESTAMP)""",
+                [("MJ",)] + [("BR",)] * 7)
+            db.commit()
+        results = self.request("", "GET", "public", 200)["results"]
+        self.assertEqual([r["division"] for r in results], ["BR"] * 6 + ["MJ"])
+        self.assertEqual(results[-1]["squad"], "TEAM APEX")
 
     def test_publication_requires_separate_admin_action(self):
         event = self.request("alpha", "POST", "events", 201,
