@@ -66,10 +66,17 @@ function renderScoreboard(root, event, state) {
     body.replaceChildren();
     for (const row of rows) {
       const tr = add(body, 'tr');
+      // L'identifiant reste stable même si le pseudo ou l'ordre de tri change.
+      const mine = Number(state.user?.player_id) === Number(row.player_id);
+      if (mine) tr.classList.add('rr-score-me');
       for (const [field, , format] of columns) {
         const value = row[field];
         const cell = add(tr, field === 'name' ? 'th' : 'td', value == null ? '—' : format ? format(value) : value);
-        if (field === 'name' && row.is_mvp) add(cell, 'span', 'MVP');
+        if (field === 'name') {
+          cell.scope = 'row';
+          if (mine) add(cell, 'span', 'Vous', 'rr-score-you');
+          if (row.is_mvp) add(cell, 'span', 'MVP');
+        }
       }
     }
     feedback.replaceChildren();
