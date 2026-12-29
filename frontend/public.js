@@ -114,8 +114,9 @@ activateRoster(tabs[0]);
 
 function renderEvents(){
   if(!publicData.events.length){$('#event-list').innerHTML='<div class="event-row"><span>—</span><div><small>CALENDRIER</small><strong>Prochaines activités à venir</strong></div></div>';return}
+  // Aucune conversion de fuseau : conserver l’heure saisie par le capitaine.
   const labels={scrim:'SCRIM',tournament:'TOURNOI',league:'LIGUE / RÉUNION'};
-  $('#event-list').innerHTML=publicData.events.slice(0,4).map((event,index)=>{const date=new Date(`${event.date}T${event.time||'00:00'}`);return `<div class="event-row"><span>0${index+1}</span><div><small>${escapeHtml(labels[event.type]||event.type)}</small><strong>${escapeHtml(event.name)}</strong></div><time datetime="${escapeHtml(event.date)}">${new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',year:'numeric'}).format(date)}</time></div>`}).join('')
+  $('#event-list').innerHTML=publicData.events.map((event,index)=>{const date=new Date(`${event.date}T${event.time||'00:00'}`);return `<div class="event-row"><span>0${index+1}</span><div><small>${escapeHtml(labels[event.type]||event.type)}</small><strong>${escapeHtml(event.name)}</strong></div><time datetime="${escapeHtml(event.date)}T${escapeHtml(event.time||'00:00')}">${new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',year:'numeric'}).format(date)} · ${escapeHtml(event.time||'—')}</time></div>`}).join('')
 }
 $$('[data-division]').forEach(link=>link.addEventListener('click',()=>{setTimeout(()=>{$('#recruit-form select[name="division"]').value=link.dataset.division},250)}));
 
