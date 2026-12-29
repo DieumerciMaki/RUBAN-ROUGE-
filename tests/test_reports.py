@@ -272,6 +272,13 @@ class Reports(unittest.TestCase):
         self.request("alpha","POST","auth/logout",200)
         self.assertEqual(self.request("MOBUTU","GET","me",200)["username"],"MOBUTU")
 
+    def test_disabled_actor(self):
+        with closing(server.connect()) as db:
+            db.execute("UPDATE users SET approved=0 WHERE username='MOBUTU'")
+            db.commit()
+        self.request("MOBUTU","GET","bootstrap",401)
+        self.request("","POST","auth/login",403,{"username":"MOBUTU","password":"test-fixture-only"})
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
