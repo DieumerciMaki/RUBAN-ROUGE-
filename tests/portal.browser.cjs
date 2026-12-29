@@ -178,3 +178,15 @@ test('returning to a sheet restores late attendance and stats', async t => {
   assert.equal(await p.inputValue('[data-field=status]'),'late');
   assert.equal(await p.inputValue('[data-field=kills]'),'15');
 });
+
+test('screenshots follow only their original fixture', async t => {
+  const p = await portal(t);
+  await view(p,'attendance');
+  await sheet(p,1);
+  const file='#result-screenshot';
+  await p.setInputFiles(file,path.join(assets,'assets/ruban-rouge-logo.png'));
+  await sheet(p,2);
+  assert.equal(await p.inputValue(file),'');
+  await sheet(p,1);
+  assert.match(await p.inputValue(file),/logo.png$/);
+});
