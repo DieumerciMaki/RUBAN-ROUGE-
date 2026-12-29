@@ -398,6 +398,15 @@ class Reports(unittest.TestCase):
         p=self.request("alpha","GET","players",200)[0]
         self.assertEqual((p["avg_placement"],p["avg_damage"],p["avg_survival_seconds"],p["revives"]),(3,500,750,2))
 
+    def test_foreign_player(self):
+        other=self.request("MOBUTU","POST","players",201,{"pseudo":"Outside","uid":"outside"})
+        path=self.operation()
+        self.request("alpha","PUT",path+"/attendance",403,{
+            "result_title":"Match","records":[{"player_id":pid,"status":"present"}
+                                             for pid in (self.player,other["id"])]})
+        self.assertEqual(self.request("alpha","GET","bootstrap",200)["attendance"],[])
+        self.submit(path)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
