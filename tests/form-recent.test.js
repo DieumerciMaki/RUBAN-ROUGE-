@@ -52,3 +52,10 @@ test('Le minimum des morts tient compte des parties sans décès',()=>{
   assert.match(summary.textContent,/Moyenne 2,5 · Minimum 0/);
   assert.equal(bars.children[1].children[1].style.height,'0px');
 });
+
+test('Le temps de survie arrondit la moyenne avant conversion en minutes',()=>{
+  const {metric,summary,detail}=chart([{survival_seconds:59},{survival_seconds:60}]);
+  metric.value='survival_seconds';metric.change();
+  assert.match(summary.textContent,/Moyenne 1m 00s/);
+  assert.match(detail.children[2].textContent,/\+0m 01s/);
+});
