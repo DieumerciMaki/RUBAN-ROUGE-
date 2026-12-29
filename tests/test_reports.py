@@ -1,0 +1,58 @@
+import json
+import tempfile
+import unittest
+from contextlib import closing
+from http.client import HTTPConnection
+from pathlib import Path
+from threading import Thread
+from unittest.mock import patch
+
+from backend import server
+
+
+class Reports(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        config = patch.multiple(server, DB_PATH=root / "test.db", UPLOAD_DIR=root,
+                                getpass=lambda _: "test-fixture-only")
+        config.start()
+        self.addCleanup(config.stop)
+        server.init_database()
+        with closing(server.connect()) as db:
+            pid = db.execute("INSERT INTO players(pseudo,uid,squad) VALUES('TA','1','TEAM ALPHA (TA)')").lastrowid
+            db.execute("""INSERT INTO users(username,password_hash,display_name,access_role,approved,player_id)
+                          VALUES('alpha','','Alpha','vice_captain',1,?)""", (pid,))
+            db.execute("INSERT INTO sessions SELECT username,id,'2999-01-01',CURRENT_TIMESTAMP FROM users")
+            db.commit()
+        self.http = server.ThreadingHTTPServer(("127.0.0.1", 0), server.AppHandler)
+        Thread(target=self.http.serve_forever, daemon=True).start()
+        self.addCleanup(self.http.server_close)
+        self.addCleanup(self.http.shutdown)
+        self.player = pid
+
+    def request(self, user, method, path, status, body=None):
+        with closing(HTTPConnection(*self.http.server_address, timeout=5)) as conn:
+            conn.request(method, "/api/" + path, json.dumps(body or {}),
+                         {"Cookie": "rr_session=" + user})
+            response = conn.getresponse()
+            data = json.load(response)
+            self.assertEqual(response.status, status, data)
+            return data
+
+    def test_publication_requires_separate_admin_action(self):
+        event = self.request("alpha", "POST", "events", 201,
+                             {"name": "Finale", "date": "2026-01-01", "squad": "TEAM APEX"})
+        self.assertEqual(event["squad"], "TEAM ALPHA (TA)")
+        path = f"events/{event['id']}/"
+        report = {"records": [{"player_id": self.player, "status": "present", "kills": 9}],
+                  "result_title": "Victoire"}
+        self.request("MOBUTU", "PUT", path + "publish", 400)
+        saved = self.request("alpha", "PUT", path + "attendance", 200, report)
+        self.assertEqual([p["id"] for p in saved["players"]], [self.player])
+        self.request("alpha", "PUT", path + "attendance", 409, report)
+        self.request("alpha", "PUT", path + "publish", 403)
+        self.assertEqual(self.request("", "GET", "public", 200)["results"], [])
+        self.request("MOBUTU", "PUT", path + "publish", 200)
+        self.assertEqual(self.request("", "GET", "public", 200)["results"][0]["kills"], 9)
