@@ -191,6 +191,14 @@ class Reports(unittest.TestCase):
         self.request("MOBUTU","PUT",f"events/{event['id']}/attendance",403,{"result_title":"Test",
             "records":[{"player_id":actor["player_id"],"status":"present"}]})
 
+    def test_log_order(self):
+        with closing(server.connect()) as db:
+            db.executemany("INSERT INTO audit_logs(action,target_type,created_at) VALUES(?,'event','2026-01-01')",
+                           [("first",),("second",)])
+            db.commit()
+        logs=self.request("MOBUTU","GET","audit-logs",200)
+        self.assertEqual([r["action"] for r in logs],["second","first"])
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

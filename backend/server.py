@@ -429,7 +429,7 @@ class AppHandler(SimpleHTTPRequestHandler):
                 if p == ["api","audit-logs"]:
                     if not self.require(db,{"admin"}): return
                     return self.json_response(rows(db,"""SELECT l.*,COALESCE(u.display_name,'Site public') actor_name
-                      FROM audit_logs l LEFT JOIN users u ON u.id=l.actor_user_id ORDER BY l.created_at DESC LIMIT 150"""))
+                      FROM audit_logs l LEFT JOIN users u ON u.id=l.actor_user_id ORDER BY l.created_at DESC,l.id DESC LIMIT 150"""))
                 if p == ["api","players"]: return self.json_response(scoped_players(db,user))
                 if p == ["api","events"]: return self.json_response(scoped_events(db,user))
                 if p == ["api","settings"]: return self.json_response(dict(db.execute("SELECT * FROM settings WHERE id=1").fetchone()))
