@@ -399,17 +399,36 @@ function enhanceMatch() {
   board.onchange = refilter;
   if (!field(cards[0],'status').disabled) {
     const fill = document.createElement('button');
-    fill.textContent = 'Présents · non renseignés visibles';
-    fill.onclick = () => {
-      // Les absences et retards déjà renseignés restent prioritaires.
-      for (const card of cards) {
-        if (card.hidden) continue;
-        const status = field(card,'status');
-        if (status.value === 'unknown') status.value = 'present';
-      }
+    const undo = document.createElement('button');
+    const changed = new Set();
+    undo.hidden = true;
+    undo.textContent = 'Annuler les présences groupées';
+    undo.onclick = () => {
+      for (const status of changed) if (status.value==='present') status.value='unknown';
+      changed.clear();
+      undo.hidden = true;
       update();
     };
-    bar.append(fill);
+    // Une retouche manuelle est prioritaire, même si le statut redevient présent.
+    for (const card of cards) field(card,'status').addEventListener('change', event=>{
+      changed.delete(event.target);
+      undo.hidden = !changed.size;
+    });
+    fill.textContent = 'Présents · non renseignés visibles';
+    fill.onclick = () => {
+      const next = cards.filter(card=>!card.hidden && field(card,'status').value==='unknown');
+      if (!next.length) return toast('Aucune présence visible à compléter.');
+      changed.clear();
+      // Les absences et retards déjà renseignés restent prioritaires.
+      for (const card of next) {
+        const status = field(card,'status');
+        status.value = 'present';
+        changed.add(status);
+      }
+      undo.hidden = false;
+      update();
+    };
+    bar.append(fill,undo);
   }
   board.oninput = event => {
     // Le palmarès ne montre qu'un MVP par opération.
