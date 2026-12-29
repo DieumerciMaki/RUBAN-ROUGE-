@@ -30,3 +30,24 @@ test('Dépôt au seuil exact, dépassement et champ invalide',()=>{
   preview();
   assert.equal(get('progress').value,0);
 });
+
+test('Les prolongations sont exigées uniquement en recherche et destruction',()=>{
+  const {fields,get,check}=practice();
+  fields.invites.checked=true;
+  for(const [mode,score,seconds] of [['sd',9,120],['hp',250,600],['ct',3,90]]){
+    fields.mode.value=mode;
+    fields.mode.onchange();
+    fields.score.valueAsNumber=score;
+    fields.seconds.valueAsNumber=seconds;
+    fields.cap.valueAsNumber=21;
+    check();
+    if(mode==='sd'){
+      assert.match(get('output').textContent,/Active les prolongations/);
+      assert.match(get('output').textContent,/Plafond des prolongations → 20/);
+      fields.cap.valueAsNumber=20;
+      fields.overtime.checked=true;
+      check();
+    }
+    assert.equal(get('output').dataset.ok,'true');
+  }
+});
