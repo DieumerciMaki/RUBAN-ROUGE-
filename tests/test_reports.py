@@ -379,6 +379,16 @@ class Reports(unittest.TestCase):
         self.assertEqual(player["events_played"],2)
         self.assertEqual(player["presence"],67)
 
+    def test_career_totals(self):
+        self.submit(self.operation(),kills=45,deaths=2,won=1,is_mvp=1)
+        self.submit(self.operation(),kills=5,deaths=8)
+        player=self.request("alpha","GET","players",200)[0]
+        # Les éliminations brutes restent intactes même si le bonus est plafonné par match.
+        self.assertEqual(player["kills"],50)
+        self.assertEqual(player["kd_ratio"],5)
+        self.assertEqual(player["score"],235)
+        self.assertEqual((player["wins"],player["mvps"]),(1,1))
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
