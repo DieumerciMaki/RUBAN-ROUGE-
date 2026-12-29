@@ -200,6 +200,12 @@ function nextFixtures(events, now = Date.now()) {
   return events.filter(e=>!e.report_submitted_at && start(e)>=now).sort((a,b)=>start(a)-start(b)||a.id-b.id);
 }
 
+function fixtureMessage(events) {
+  // Liste blanche pour ne pas diffuser les consignes privées de match.
+  return events.map(event=>event.date.split('-').reverse().join('/')+' · '+event.time+
+    ' · '+event.squad+' · '+event.name).join('\n');
+}
+
 function enhanceOperations() {
   const board = $('#ops-board'), bar = toolBar(board);
   const rows = $$('.operation-result', board);
@@ -251,6 +257,24 @@ function enhanceOperations() {
   const starts = row => new Date(eventOf(row).date + 'T' + eventOf(row).time);
   const exportPlan = document.createElement('button');
   bar.append(exportPlan);
+  const copyPlan = document.createElement('button');
+  copyPlan.textContent = 'Copier le planning';
+  bar.append(copyPlan);
+  copyPlan.onclick = async () => {
+    const message = fixtureMessage(upcoming());
+    if (!message) return toast('Aucune rencontre à venir.',true);
+    try {
+      await navigator.clipboard.writeText(message);
+      toast('Planning copié');
+    } catch {
+      const area = bar.querySelector('textarea') || document.createElement('textarea');
+      area.readOnly = true;
+      area.setAttribute('aria-label','Planning à copier');
+      area.value = message;
+      bar.append(area);
+      area.select();
+    }
+  };
   const upcoming = () => nextFixtures(rows.filter(row => !row.hidden).map(eventOf));
   exportPlan.onclick = () => {
     const events = upcoming();
@@ -258,6 +282,8 @@ function enhanceOperations() {
   };
   const update = toolFilter(search, rows, () => {
     const count = upcoming().length;
+    bar.querySelector('textarea')?.remove();
+    copyPlan.hidden = !count;
     exportPlan.hidden = count < 2;
     exportPlan.textContent = 'Exporter le planning · ' + count + ' matchs (.ics)';
   }, row => {
