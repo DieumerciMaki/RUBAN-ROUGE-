@@ -241,3 +241,12 @@ test('players can reveal older reports from their performance history', async t 
   await p.click('.match-history .action');
   assert.equal(await p.locator('.match-history .match-line:visible').count(),7);
 });
+
+test('match history opens the corresponding scoreboard', async t => {
+  const p = await portal(t);
+  await view(p,'performance');
+  await p.locator('.match-history .match-line').first().click();
+  assert.match(await p.innerText('#event-stats-dialog'),/alpha/i);
+  await p.keyboard.press('Escape');
+  assert.equal(await p.isVisible('#event-stats-dialog'),false);
+});
