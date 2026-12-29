@@ -28,7 +28,6 @@ async function enter(){
 }
 async function boot(){try{state.user=await api('/me');await enter()}catch{$('#gate').hidden=false;$('#shell').hidden=true}}
 
-$('#login-form').addEventListener('submit',async event=>{event.preventDefault();const error=$('#login-error');error.textContent='';try{await api('/auth/login',{method:'POST',body:JSON.stringify({username:$('#login-user').value,password:$('#login-pass').value})});await enter()}catch(e){error.textContent=e.message}});
 $('#logout').addEventListener('click',async()=>{try{await api('/auth/logout',{method:'POST'})}finally{location.reload()}});
 function navigate(view){if(!$('#view-'+view))return;$$('.view').forEach(el=>el.classList.toggle('active',el.id==='view-'+view));$$('.nav-command').forEach(el=>el.classList.toggle('active',el.dataset.view===view));$('#view-title').textContent=titles[view];$('#rail').classList.remove('open');if(view==='performance')renderPerformance();if(view==='attendance')renderAttendance();if(view==='recruitment')renderRecruitment();if(view==='administration')renderAdmin()}
 $$('.nav-command').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.view)));$$('[data-jump]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.jump)));$('#rail-toggle').addEventListener('click',()=>$('#rail').classList.toggle('open'));

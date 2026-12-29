@@ -4,7 +4,9 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#070708"><title>Red Ribbon — Command Center</title>
   <link rel="icon" href="/assets/ruban-rouge-logo.png"><link rel="stylesheet" href="/command.css">
+  <link rel="stylesheet" href="/login.css">
   <script defer src="/command-premium.js"></script>
+  <script defer src="/login.js"></script>
 </head>
 <body>
 <svg class="sprite" aria-hidden="true"><defs>
@@ -18,9 +20,39 @@
 </defs></svg>
 
 <section class="gate" id="gate">
-  <div class="gate-identity"><img src="/assets/ruban-rouge-logo.webp" alt="Red Ribbon"><span class="micro">PRIVATE NETWORK / AUTHORIZED MEMBERS</span><h1>COMMAND<br><em>CENTER.</em></h1><p>Le centre opérationnel de Red Ribbon. Effectifs, opérations, présences et recrutement dans une seule interface.</p><a href="/">← Retour au site officiel</a></div>
-  <div class="gate-panel"><div class="panel-code">RR / ACCESS-01</div><h2>IDENTIFICATION</h2><p>Connecte-toi avec l’accès remis par ton capitaine.</p><form id="login-form"><label>IDENTIFIANT<input id="login-user" autocomplete="username" required></label><label>MOT DE PASSE<input id="login-pass" type="password" autocomplete="current-password" required></label><div class="gate-error" id="login-error"></div><button type="submit">ENTRER DANS LE QG <span>→</span></button></form><div class="captain-policy"><b>ACCÈS CONTRÔLÉ</b><span>Seul le capitaine crée les comptes joueurs et remet les identifiants.</span></div></div>
-  <div class="scanlines"></div>
+  <header class="gate-nav">
+    <strong>RED <em>RIBBON</em></strong>
+    <a href="/">← Site officiel</a>
+  </header>
+  <div class="gate-identity">
+    <img src="/assets/ruban-rouge-emblem-3d.webp" alt="Écusson du clan Red Ribbon">
+    <span>CALL OF DUTY: MOBILE &nbsp; / &nbsp; MJ + BR</span>
+  </div>
+  <div class="gate-panel">
+    <span class="micro">ESPACE MEMBRES</span>
+    <h1>ACCÈS AU <em>QG</em></h1>
+    <p>Retrouve ton équipe, tes matchs et tes statistiques.</p>
+    <form id="login-form" method="post">
+      <label for="login-user">IDENTIFIANT</label>
+      <input id="login-user" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="login-pass">MOT DE PASSE</label>
+      <div class="gate-secret">
+        <input id="login-pass" type="password" autocomplete="current-password" aria-describedby="login-caps" required>
+        <button type="button" id="login-reveal" aria-controls="login-pass" aria-label="Afficher le mot de passe" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M2 12Q12 -2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="gate-slash" d="M3 3L21 21"/>
+          </svg>
+        </button>
+      </div>
+      <div id="login-caps" role="status"></div>
+      <div class="gate-error" id="login-error" role="alert"></div>
+      <button type="submit"><span id="login-action">Entrer dans le QG</span><span aria-hidden="true">→</span></button>
+    </form>
+    <details>
+      <summary>Besoin d’un accès ou mot de passe oublié ?</summary>
+      <p>Contacte ton capitaine sur WhatsApp avec ton pseudo CODM et ton équipe. Garde ton mot de passe pour toi.</p>
+    </details>
+  </div>
 </section>
 
 <div class="shell" id="shell" hidden>

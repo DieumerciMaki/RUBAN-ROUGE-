@@ -1,0 +1,75 @@
+#gate {
+  min-height:100svh;
+  grid-template-columns:minmax(0,1fr) minmax(370px,470px);
+  grid-template-rows:auto 1fr;
+  gap:36px 7vw;
+  padding:0 8vw 6vh;
+  background:radial-gradient(ellipse at 29% 58%,#36090e,transparent 48%),#080809;
+}
+#gate::before { display:none }
+.gate-nav {
+  grid-column:1/-1;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid #ffffff21;
+  padding:22px 0;
+  font:700 19px var(--display);
+}
+.gate-nav a { color:#ddd; font:600 13px var(--body); text-decoration:none; padding:10px 0 }
+.gate-nav a:hover,.gate-panel summary:hover { color:white; text-decoration:underline }
+#gate .gate-identity { display:grid; justify-items:center; gap:18px }
+#gate .gate-identity img {
+  width:min(100%,63vh,620px);
+  height:auto;
+  border:none;
+  border-radius:0;
+  box-shadow:none;
+  margin:0;
+  mask-image:radial-gradient(ellipse closest-side,#000 88%,transparent 100%);
+}
+.gate-identity span { color:#ddd; font:600 11px var(--display); letter-spacing:.2em }
+#gate .gate-panel {
+  min-width:0;
+  border-color:#ffffff24;
+  background:linear-gradient(135deg,#1a191d,#0d0d10 75%);
+  box-shadow:0 24px 70px #0009;
+  padding:clamp(24px,3vw,44px);
+}
+.gate-panel .micro { color:#ff6870 }
+.gate-panel h1 { font:700 clamp(32px,3.4vw,50px)/1 var(--display); margin:16px 0 10px; letter-spacing:-.04em }
+.gate-panel p,.gate-panel summary { font:500 13px/1.6 var(--body); color:#bdbdc6 }
+.gate-panel details { margin-top:24px; padding-top:18px; border-top:1px solid #ffffff21 }
+.gate-panel summary { cursor:pointer }
+.gate-panel details p { margin-bottom:0 }
+#login-form label { color:#dbdbe1; margin:20px 0 8px; font-size:11px }
+#login-form input { font:500 16px var(--body); border-color:#515158 }
+#login-form input:focus { border-color:#ff6870 }
+#gate :focus-visible { outline:2px solid #ff878e; outline-offset:3px }
+.gate-secret { position:relative }
+#login-pass { padding-right:54px }
+#login-reveal {
+  position:absolute; inset:0 0 0 auto;
+  display:grid; place-items:center; width:48px;
+  background:none; color:#ddd; border:none; cursor:pointer;
+}
+#login-reveal[aria-pressed=false] .gate-slash { display:none }
+#login-caps,#login-error { color:#ff979c; font-size:13px; margin-top:10px }
+#login-caps { color:#ffcd70 }
+#login-caps:empty,#login-error:empty { display:none }
+#login-form > button {
+  align-items:center;
+  font-size:12px;
+  background:linear-gradient(105deg,#ca1925,#ac0c16);
+}
+#login-form > button span:last-child { font-size:20px; line-height:1 }
+#login-form > button:hover { background:#cf1722 }
+#login-form > button:disabled { background:#46464b; cursor:progress }
+@media(max-width:900px) {
+  #gate { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto; gap:16px; padding:0 5vw 32px; align-content:start }
+  .gate-nav { padding:10px 0; font-size:16px }
+  #gate .gate-identity { justify-self:center }
+  #gate .gate-identity img { width:clamp(86px,17svh,170px) }
+  .gate-identity span { display:none }
+  #gate .gate-panel { justify-self:center; padding:clamp(18px,5vw,32px) }
+}
