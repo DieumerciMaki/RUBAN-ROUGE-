@@ -167,6 +167,11 @@ class Reports(unittest.TestCase):
         self.request("MOBUTU","PUT",f"warnings/{warning['id']}",200,{"status":"resolved"})
         self.assertEqual(self.request("MOBUTU","GET","audit-logs",200)[0]["action"],"warning.status_changed")
 
+    def test_player_squad(self):
+        data={"division":"BR","squad":"TEAM APEX","pseudo":"Test","uid":"two"}
+        self.request("MOBUTU","POST","players",400,data)
+        self.request("MOBUTU","PUT",f"players/{self.player}",400,data)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

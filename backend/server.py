@@ -35,6 +35,13 @@ def connect():
     return db
 
 
+def valid_squad(division,squad):
+    # Les anciennes routes et les créations de comptes partagent la même liste.
+    if division=="BR":
+        return squad=="ÉQUIPE SPÉCIALE BR"
+    return division=="MJ" and squad in ("TEAM APEX","TEAM BRAVO (TB)","TEAM CHARLIE (TC)","TEAM ALPHA (TA)")
+
+
 def canonical_pseudo(value):
     base = " ".join(str(value or "").strip().split())
     while base.upper().endswith(PSEUDO_SUFFIX.upper()):
@@ -499,8 +506,8 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if not is_supreme(user):division=user["division"];squad=user["squad"]
                     if len(username)<3 or len(password)<8 or not uid:return self.json_response({"error":"Identifiant, mot de passe (8 caractères), pseudo et UID requis"},400)
                     if division not in {"MJ","BR"}:return self.json_response({"error":"Division invalide"},400)
-                    allowed_squads={"ÉQUIPE SPÉCIALE BR"} if division=="BR" else {"TEAM APEX","TEAM BRAVO (TB)","TEAM CHARLIE (TC)","TEAM ALPHA (TA)"}
-                    if squad not in allowed_squads:return self.json_response({"error":"Équipe invalide"},400)
+                    if not valid_squad(division,squad):
+                        return self.json_response({"error":"Équipe invalide"},400)
                     division_count=db.execute("SELECT COUNT(*) FROM players WHERE is_admin=0 AND division=?",(division,)).fetchone()[0]
                     if division_count>=30:return self.json_response({"error":f"La division {division} a atteint sa capacité de 30 joueurs."},409)
                     role=str(data.get("role") or "Joueur")[:60]; nat=str(data.get("nat") or "—")[:30]
@@ -516,6 +523,8 @@ class AppHandler(SimpleHTTPRequestHandler):
                 if p == ["api","players"]:
                     division=str(data.get("division") or user["division"]).upper() if is_supreme(user) else user["division"]
                     squad=(data.get("squad") or ("ÉQUIPE SPÉCIALE BR" if division=="BR" else "TEAM APEX")) if is_supreme(user) else user["squad"]
+                    if not valid_squad(division,squad):
+                        return self.json_response({"error":"Équipe invalide"},400)
                     if db.execute("SELECT COUNT(*) FROM players WHERE is_admin=0 AND division=?",(division,)).fetchone()[0]>=30:return self.json_response({"error":f"La division {division} a atteint sa capacité de 30 joueurs."},409)
                     cur=db.execute("INSERT INTO players(pseudo,uid,role,level,nat,color,division,squad) VALUES(?,?,?,?,?,?,?,?)",(canonical_pseudo(data.get("pseudo")),str(data.get("uid","")).strip(),data.get("role") or "Joueur",int(data.get("level") or 1),data.get("nat") or "—",data.get("color") or "#3B82F6",division,squad));audit(db,user,"player.created","player",data.get("pseudo"),squad);db.commit(); return self.json_response(player_by_id(db,cur.lastrowid),201)
                 if p == ["api","events"]:
@@ -538,8 +547,8 @@ class AppHandler(SimpleHTTPRequestHandler):
                     division=str(data.get("division") or user["division"]).upper() if is_supreme(user) else user["division"]
                     if division not in {"MJ","BR"}:return self.json_response({"error":"Division invalide"},400)
                     squad=str(data.get("squad") or ("ÉQUIPE SPÉCIALE BR" if division=="BR" else "TEAM APEX")).upper() if is_supreme(user) else user["squad"]
-                    allowed_squads={"ÉQUIPE SPÉCIALE BR"} if division=="BR" else {"TEAM APEX","TEAM BRAVO (TB)","TEAM CHARLIE (TC)","TEAM ALPHA (TA)"}
-                    if squad not in allowed_squads:return self.json_response({"error":"Équipe invalide"},400)
+                    if not valid_squad(division,squad):
+                        return self.json_response({"error":"Équipe invalide"},400)
                     cur=db.execute("INSERT INTO events(name,type,date,time,players,notes,division,squad) VALUES(?,?,?,?,?,?,?,?)",(data["name"].strip(),event_type,data["date"],data.get("time","20:00"),int(data.get("players",12)),data.get("notes",""),division,squad));audit(db,user,"event.created","event",data["name"],f"{event_type} / {division} / {squad}");db.commit(); return self.json_response(dict(db.execute("SELECT * FROM events WHERE id=?",(cur.lastrowid,)).fetchone()),201)
             return self.json_response({"error":"Route introuvable"},404)
         except sqlite3.IntegrityError: return self.json_response({"error":"Pseudo, UID ou identifiant déjà utilisé"},409)
@@ -619,6 +628,8 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if not is_supreme(user) and (current["division"]!=user["division"] or current["squad"]!=user["squad"]):return self.json_response({"error":"Ce joueur appartient à une autre équipe."},403)
                     m={**dict(current),**data}
                     if not is_supreme(user):m["division"]=user["division"];m["squad"]=user["squad"]
+                    if not valid_squad(m["division"],m["squad"]):
+                        return self.json_response({"error":"Équipe invalide"},400)
                     db.execute("UPDATE players SET pseudo=?,uid=?,role=?,level=?,nat=?,color=?,division=?,squad=? WHERE id=?",(canonical_pseudo(m["pseudo"]),m["uid"],m["role"],int(m["level"]),m["nat"],m["color"],m.get("division","MJ"),m.get("squad","TEAM APEX"),pid))
                     # Le nom public et le nom du portail partagent le même suffixe.
                     db.execute("UPDATE users SET display_name=? WHERE player_id=?",(canonical_pseudo(m["pseudo"]),pid))
