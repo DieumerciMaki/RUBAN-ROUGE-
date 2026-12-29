@@ -46,6 +46,19 @@ function renderScoreboard(root, event, state) {
   table.setAttribute('aria-label', 'Statistiques individuelles du match');
   const header = add(add(table, 'thead'), 'tr');
   const body = add(table, 'tbody');
+  // Le résumé reste collectif même lorsque l’affichage personnel est activé.
+  let personal = false;
+  if (rows.length>1 && rows.some(r=>Number(r.player_id)===Number(state.user?.player_id))) {
+    const mine = add(bar, 'button', 'Mon score uniquement');
+    mine.type = 'button';
+    mine.setAttribute('aria-pressed','false');
+    mine.onclick = () => {
+      personal = !personal;
+      mine.setAttribute('aria-pressed',String(personal));
+      mine.textContent = personal ? 'Voir toute l’équipe' : 'Mon score uniquement';
+      for (const row of body.rows) row.hidden = personal && !row.classList.contains('rr-score-me');
+    };
+  }
   let key, direction;
   const buttons = columns.map(([field, label]) => {
     const th = add(header, 'th');
@@ -77,6 +90,7 @@ function renderScoreboard(root, event, state) {
       // L'identifiant reste stable même si le pseudo ou l'ordre de tri change.
       const mine = Number(state.user?.player_id) === Number(row.player_id);
       if (mine) tr.classList.add('rr-score-me');
+      tr.hidden = personal && !mine;
       for (const [field, , format] of columns) {
         const value = row[field];
         const cell = add(tr, field === 'name' ? 'th' : 'td', value == null ? '—' : format ? format(value) : value);
