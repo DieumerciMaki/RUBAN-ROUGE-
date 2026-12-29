@@ -120,6 +120,11 @@ class Reports(unittest.TestCase):
         self.assertEqual([r["division"] for r in results], ["BR"] * 6 + ["MJ"])
         self.assertEqual(results[-1]["squad"], "TEAM APEX")
 
+    def test_invalid_schedules_are_rejected(self):
+        for fields in [{"date":"2026-02-29"},{"time":"25:00"},{"players":31},{"players":0},{"name":" "}]:
+            self.request("alpha","POST","events",400,{"name":"Match","date":"2026-01-01",**fields})
+        self.operation(players=30)
+
     def test_publication_requires_separate_admin_action(self):
         event = self.request("alpha", "POST", "events", 201,
                              {"name": "Finale", "date": "2026-01-01", "squad": "TEAM APEX"})

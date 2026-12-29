@@ -474,6 +474,20 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if db.execute("SELECT COUNT(*) FROM players WHERE is_admin=0 AND division=?",(division,)).fetchone()[0]>=30:return self.json_response({"error":f"La division {division} a atteint sa capacité de 30 joueurs."},409)
                     cur=db.execute("INSERT INTO players(pseudo,uid,role,level,nat,color,division,squad) VALUES(?,?,?,?,?,?,?,?)",(canonical_pseudo(data.get("pseudo")),str(data.get("uid","")).strip(),data.get("role") or "Joueur",int(data.get("level") or 1),data.get("nat") or "—",data.get("color") or "#3B82F6",division,squad));audit(db,user,"player.created","player",data.get("pseudo"),squad);db.commit(); return self.json_response(player_by_id(db,cur.lastrowid),201)
                 if p == ["api","events"]:
+                    name = data.get("name")
+                    if not isinstance(name,str) or not name.strip():
+                        return self.json_response({"error":"Nom d’opération requis."},400)
+                    # L’ordre lexical de l’agenda repose sur un format uniforme.
+                    stamp = f"{data.get('date')} {data.get('time','20:00')}"
+                    try:
+                        parsed = datetime.strptime(stamp,"%Y-%m-%d %H:%M")
+                        if parsed.strftime("%Y-%m-%d %H:%M") != stamp:
+                            raise ValueError
+                    except ValueError:
+                        return self.json_response({"error":"Date ou heure invalide."},400)
+                    count = data.get("players",12)
+                    if not str(count).isdecimal() or not 1 <= int(count) <= 30:
+                        return self.json_response({"error":"Prévois entre 1 et 30 joueurs."},400)
                     event_type=data.get("type","scrim")
                     if event_type not in {"scrim","tournament","league"}: return self.json_response({"error":"Type d’événement invalide"},400)
                     division=str(data.get("division") or user["division"]).upper() if is_supreme(user) else user["division"]
