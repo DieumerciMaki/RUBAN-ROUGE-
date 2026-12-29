@@ -59,6 +59,9 @@ function enhanceRoster() {
     default: 'Ordre initial', name: 'Pseudo A–Z', presence: 'Régularité décroissante'
   });
   const players = new Map(activePlayers().map(p => [p.pseudo, p]));
+  const roles = [...new Set([...players.values()].map(p=>p.role).filter(Boolean))].sort();
+  const role = toolSelect(bar, 'Rôle du joueur', {'':'Tous les rôles', ...Object.fromEntries(roles.map(r=>[r,r]))});
+  role.hidden = roles.length < 2;
   const name = row => $('.roster-name', row).textContent;
   const rate = row => Number(players.get(name(row))?.presence || 0);
   for (const row of rows) {
@@ -89,11 +92,12 @@ function enhanceRoster() {
       });
     }
   };
-  toolFilter(search, rows, () => {
+  const refreshRoster = toolFilter(search, rows, () => {
     for (const section of $$('.squad-section', board)) {
-      section.hidden = !!search.value.trim() && !$('.roster-row:not([hidden])', section);
+      section.hidden = !!(search.value.trim() || role.value) && !$('.roster-row:not([hidden])', section);
     }
-  });
+  }, row=> !role.value || players.get(name(row))?.role===role.value);
+  role.onchange=refreshRoster;
 }
 
 function foldCalendarLine(line) {
