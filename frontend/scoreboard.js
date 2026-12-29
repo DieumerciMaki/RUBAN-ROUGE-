@@ -64,9 +64,12 @@ function renderScoreboard(root, event, state) {
       if (columns[index][0] === key) th.setAttribute('aria-sort', direction === 1 ? 'ascending' : 'descending');
       else th.removeAttribute('aria-sort');
     });
+    const byName = (a,b) => a.name.localeCompare(b.name, 'fr') || a.player_id-b.player_id;
     rows.sort((a, b) => {
-      if (a[key] == null || b[key] == null) return Number(a[key] == null) - Number(b[key] == null);
-      return direction * (key === 'name' ? a.name.localeCompare(b.name, 'fr') : a[key] - b[key]);
+      // Les valeurs inconnues restent en dernier, quel que soit le sens du tri.
+      if (a[key] == null || b[key] == null) return Number(a[key] == null) - Number(b[key] == null) || byName(a,b);
+      if (key === 'name') return direction * byName(a,b);
+      return direction * (a[key] - b[key]) || byName(a,b);
     });
     body.replaceChildren();
     for (const row of rows) {
