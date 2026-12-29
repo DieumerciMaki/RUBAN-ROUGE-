@@ -60,6 +60,12 @@ function navigate(view){if(!$('#view-'+view))return;
   document.title=titles[view]+' · Red Ribbon';
   toggleRail(false);if(view==='performance')renderPerformance();if(view==='attendance')renderAttendance();if(view==='recruitment')renderRecruitment();if(view==='administration')renderAdmin()}
 $$('.nav-command').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.view)));$$('[data-jump]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.jump)));
+document.addEventListener('click',event=>{
+  if(!event.target.closest('#rail,#rail-toggle'))toggleRail(false);
+});
+window.matchMedia('(min-width: 1001px)').addEventListener('change',e=>{
+  if(e.matches)toggleRail(false);
+});
 function toggleRail(open){
   $('#rail').classList.toggle('open',open);
   $('#rail-toggle').setAttribute('aria-expanded',String(open));
