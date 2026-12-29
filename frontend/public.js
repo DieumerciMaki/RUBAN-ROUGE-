@@ -92,8 +92,11 @@ if(matchMedia('(pointer:fine)').matches){
     });
   });
 }
-const revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('visible');revealObserver.unobserve(entry.target)}}),{threshold:.12});
-$$('.reveal').forEach(element=>revealObserver.observe(element));
+const revealObserver=window.IntersectionObserver && new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('visible');revealObserver.unobserve(entry.target)}}),{threshold:.12});
+for(const element of $$('.reveal')){
+  if(revealObserver)revealObserver.observe(element);
+  else element.classList.add('visible');
+}
 
 let publicData={people:[],events:[],results:[]};
 let rosterUnavailable=false;
@@ -353,7 +356,7 @@ loadPublicData();
 
 async function initThree(){
   // Le logo statique reste visible même sans téléchargement de Three.js.
-  if(navigator.connection?.saveData)return;
+  if(!revealObserver||navigator.connection?.saveData)return;
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   try{
     const THREE=await import('three');const canvas=$('#hero-canvas');const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.outputColorSpace=THREE.SRGBColorSpace;
