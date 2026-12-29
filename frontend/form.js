@@ -79,6 +79,8 @@ function renderRecentForm(root, player, state) {
     awards.replaceChildren();
     add(awards, 'span', '', 'Série en cours · ' + streak + (streak > 1 ? ' victoires' : ' victoire'));
     add(awards, 'span', '', 'MVP · ' + games.filter(game => game.is_mvp).length + ' / ' + games.length);
+    const wins=games.filter(game=>game.won).length;
+    add(awards,'span','', 'Victoires · '+wins+'/'+games.length+' ('+number.format(100*wins/games.length)+' %)');
     const values = games.map(game => Number(game[metric.value] || 0));
     const max = Math.max(...values);
     const average = values.reduce((sum, value) => sum + value, 0) / games.length;
