@@ -71,6 +71,8 @@ function renderScoreboard(root, event, state) {
   feedback.setAttribute('role', 'status');
   const scroll = add(board, 'div', null, 'rr-score-scroll');
   scroll.tabIndex = 0;
+  scroll.setAttribute('role','region');
+  scroll.setAttribute('aria-label','Classement défilant. Utiliser les flèches pour parcourir les colonnes.');
   const table = add(scroll, 'table');
   const toggle = add(bar, 'button', '');
   toggle.type = 'button';
