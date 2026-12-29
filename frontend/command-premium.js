@@ -12,6 +12,8 @@ async function api(path,options={}){
   // Une session expirée doit aussi effacer les données privées du DOM.
   if(response.status===401 && state.user && path!=='/auth/login'){
     $('#shell').hidden=true;
+    activeSheet='';
+    drafts.clear();
     location.reload();
     throw new Error('Session expirée');
   }
@@ -42,7 +44,17 @@ async function enter(){
 }
 async function boot(){try{state.user=await api('/me');await enter()}catch{$('#gate').hidden=false;$('#shell').hidden=true}}
 
-$('#logout').addEventListener('click',async()=>{try{await api('/auth/logout',{method:'POST'})}finally{location.reload()}});
+$('#logout').addEventListener('click',async()=>{
+  rememberSheet();
+  if(sendingReport)return toast('Envoi du rapport en cours.',true);
+  if(drafts.size&&!confirm('Quitter le portail et abandonner les rapports non envoyés ?'))return;
+  try{
+    await api('/auth/logout',{method:'POST'});
+    activeSheet='';
+    drafts.clear();
+    location.reload();
+  }catch(error){toast('Déconnexion impossible. Réessaie avant de quitter ce poste.',true)}
+});
 function navigate(view){if(!$('#view-'+view))return;
   if(view==='attendance' && $('#view-attendance').classList.contains('active')){
     toggleRail(false);
