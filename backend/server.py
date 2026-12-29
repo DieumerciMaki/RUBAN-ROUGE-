@@ -291,7 +291,8 @@ class AppHandler(SimpleHTTPRequestHandler):
         if not morsel: return None
         return db.execute("""SELECT u.id,u.username,u.display_name,u.access_role,u.player_id,COALESCE(p.division,'MJ') division,COALESCE(p.squad,'TEAM APEX') squad
           FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN players p ON p.id=u.player_id
-          WHERE s.token=? AND s.expires_at>? AND u.approved=1""",
+          WHERE s.token=? AND s.expires_at>? AND u.approved=1
+            AND (p.id IS NOT NULL OR (u.username='MOBUTU' AND u.access_role='admin'))""",
           (morsel.value, datetime.now(timezone.utc).isoformat())).fetchone()
 
     def require(self, db, roles=None):
@@ -428,6 +429,9 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if not user or not password_ok(str(data.get("password","")),user["password_hash"]):
                         return self.json_response({"error":"Identifiants incorrects"},401)
                     if not user["approved"]: return self.json_response({"error":"Ton compte attend encore la validation d’un administrateur"},403)
+                    # Sans profil joueur, aucune équipe ne peut être déduite de façon fiable.
+                    if user["player_id"] is None and not is_supreme(user):
+                        return self.json_response({"error":"Compte sans équipe. Contacte ton capitaine."},403)
                     token=secrets.token_urlsafe(32); expiry=(datetime.now(timezone.utc)+timedelta(hours=SESSION_HOURS)).isoformat()
                     db.execute("INSERT INTO sessions(token,user_id,expires_at) VALUES(?,?,?)",(token,user["id"],expiry)); db.commit()
                     safe={k:user[k] for k in ("id","username","display_name","access_role","player_id")}

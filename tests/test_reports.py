@@ -125,6 +125,12 @@ class Reports(unittest.TestCase):
             self.request("alpha","POST","events",400,{"name":"Match","date":"2026-01-01",**fields})
         self.operation(players=30)
 
+    def test_orphaned_session_cannot_access_default_squad(self):
+        with closing(server.connect()) as db:
+            db.execute("UPDATE users SET player_id=NULL WHERE username='alpha'")
+            db.commit()
+        self.request("alpha","GET","bootstrap",401)
+
     def test_publication_requires_separate_admin_action(self):
         event = self.request("alpha", "POST", "events", 201,
                              {"name": "Finale", "date": "2026-01-01", "squad": "TEAM APEX"})
