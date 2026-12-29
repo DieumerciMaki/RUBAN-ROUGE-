@@ -104,6 +104,12 @@ class Reports(unittest.TestCase):
         events = self.request("alpha", "GET", "events", 200)
         self.assertEqual([e["division"] for e in events], ["MJ"])
 
+    def test_public_schedule_prioritizes_nearest_dates(self):
+        for date in ("2001-01-01","2999-02-01","2999-01-01"):
+            self.operation(date=date)
+        events = self.request("", "GET", "public", 200)["events"]
+        self.assertEqual([e["date"] for e in events], ["2999-01-01","2999-02-01"])
+
     def test_publication_requires_separate_admin_action(self):
         event = self.request("alpha", "POST", "events", 201,
                              {"name": "Finale", "date": "2026-01-01", "squad": "TEAM APEX"})

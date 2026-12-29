@@ -342,7 +342,9 @@ class AppHandler(SimpleHTTPRequestHandler):
                     settings = dict(db.execute("SELECT team_name,tag,region,game FROM settings WHERE id=1").fetchone())
                     people = rows(db,"SELECT pseudo,role,nat,color,division,squad FROM players WHERE is_admin=0 ORDER BY division,squad,id")
                     # Les notes tactiques restent réservées au portail de l’équipe.
-                    events = rows(db,"SELECT name,type,date,time,division,squad FROM events ORDER BY date DESC,time DESC,id DESC LIMIT 6")
+                    events = rows(db,"""SELECT name,type,date,time,division,squad FROM events
+                      WHERE date >= date('now','localtime') AND report_submitted_at IS NULL
+                      ORDER BY date,time,id LIMIT 6""")
                     results = rows(db,"""SELECT e.id,e.name,e.type,e.division,e.date,e.result_title,e.result_summary,e.result_screenshot,
                       COUNT(CASE WHEN a.status IN ('present','late') THEN 1 END) participants,
                       COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN a.kills ELSE 0 END),0) kills,
