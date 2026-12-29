@@ -228,6 +228,14 @@ $$('.filter').forEach(button=>button.addEventListener('click',()=>{$$('.filter')
 
 const actionText={"application.created":'Nouvelle candidature',"application.status_changed":'Candidature traitée',"player_account.created":'Compte joueur créé',"admin_account.created":'Compte suprême activé',"performance.report_saved":'Rapport de match enregistré',"result.published":'Résultat publié sur le site officiel',"event.created":'Opération programmée',"account.role_changed":'Niveau d’accès modifié',"settings.updated":'Identité mise à jour'};
 function renderAdmin(){if(state.user?.access_role!=='admin')return;
+  // La gestion de l'identité du clan est réservée à MOBUTU.
+  $('#settings-form').closest('article').hidden=!isSupreme();
+  if(!isSupreme()){
+    titles.administration='ADMINISTRATION';
+    $('.nav-command[data-view="administration"] span').textContent='Administration';
+    $('#view-administration .micro').textContent=state.user.squad;
+    $('#view-administration h1').textContent='MON ÉQUIPE';
+  }
   $('#account-list').innerHTML=state.users.map(u=>{const username=u.username.toUpperCase(),label=username==='MOBUTU'?'ADMIN SUPRÊME':username==='BROKMAN'?'DEV · CAPITAINE BR':username==='DARK'?'CAPITAINE BR':roleLabel[u.access_role];return `<div class="account-line"><div><strong>${esc(u.display_name)}</strong><small>@${esc(u.username)} · ${esc(label)} · ${esc(u.squad)}</small></div><select aria-label="Accès de ${esc(u.username)}" data-user="${u.id}" ${u.id===state.user.id?'disabled':''}><option value="member" ${u.access_role==='member'?'selected':''}>JOUEUR</option><option value="vice_captain" ${u.access_role==='vice_captain'?'selected':''}>CAPITAINE</option><option value="admin" ${u.access_role==='admin'?'selected':''}>ADMINISTRATEUR</option></select></div>`}).join('')||'<div class="empty">AUCUN COMPTE</div>';
   const search=$('#account-find');
   search.oninput=()=>{
