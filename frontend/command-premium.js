@@ -49,7 +49,7 @@ function navigate(view){if(!$('#view-'+view))return;
     return;
   }
   $$('.view').forEach(el=>el.classList.toggle('active',el.id==='view-'+view));$$('.nav-command').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
-  for(const link of $('.nav-command')){
+  for(const link of $$('.nav-command')){
     if(link.dataset.view===view)link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
