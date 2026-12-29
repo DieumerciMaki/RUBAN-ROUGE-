@@ -101,7 +101,11 @@ for(const element of $$('.reveal')){
 let publicData={people:[],events:[],results:[]};
 let rosterUnavailable=false;
 const OFFICIAL_STAFF=[{pseudo:'MOBUTU R><R',role:'ADMIN SUPRÊME',nat:'',color:'#f02b35',is_admin:true}];
+let loadingFeed=false;
 async function loadPublicData(){
+  // Les boutons de l’effectif et du palmarès relancent le même chargement.
+  if(loadingFeed)return;
+  loadingFeed=true;
   // Une panne du flux ne doit pas obliger à recharger toute la page.
   const alert=$('#feed-alert');
   const retry=$('button',alert);
@@ -128,6 +132,7 @@ async function loadPublicData(){
   }finally{
     clearTimeout(timer);
     retry.disabled=false;
+    loadingFeed=false;
   }
 }
 
