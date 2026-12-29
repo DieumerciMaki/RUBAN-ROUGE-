@@ -73,6 +73,13 @@ class Reports(unittest.TestCase):
             "result_title":"Match","screenshot_data":"data:image/png,iVBORw0KGgo="})
         self.assertFalse(list(server.UPLOAD_DIR.iterdir()))
 
+    def test_report_text(self):
+        path = self.operation()
+        for value in (None,"x"*101):
+            self.request("alpha","PUT",path+"/attendance",400,{"result_title":value,
+                "records":[{"player_id":self.player,"status":"present"}]})
+        self.submit(path)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

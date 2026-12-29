@@ -574,6 +574,11 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if not is_supreme(user) and (event["division"]!=user["division"] or event["squad"]!=user["squad"]):return self.json_response({"error":"Cette opération appartient à une autre équipe."},403)
                     if event["report_submitted_at"]:
                         return self.json_response({"error":"Ce rapport a déjà été envoyé et verrouillé par un capitaine."},409)
+                    # Le texte publié doit correspondre à celui validé par le capitaine.
+                    for key,limit in (("result_title",100),("result_summary",800)):
+                        value = data.get(key,"")
+                        if not isinstance(value,str) or len(value.strip())>limit:
+                            return self.json_response({"error":f"Texte du rapport invalide (maximum {limit} caractères)."},400)
                     title=" ".join(str(data.get("result_title") or "").strip().split())[:100]
                     summary=" ".join(str(data.get("result_summary") or "").strip().split())[:800]
                     if not title:return self.json_response({"error":"Ajoute un titre de résultat pour le palmarès."},400)
