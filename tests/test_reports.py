@@ -132,6 +132,11 @@ class Reports(unittest.TestCase):
             db.commit()
         self.request("alpha","PUT",f"users/{admin['id']}",403,{"access_role":"member"})
 
+    def test_relogin_after_role(self):
+        user=self.request("alpha","GET","me",200)
+        self.request("MOBUTU","PUT",f"users/{user['id']}",200,{"access_role":"member"})
+        self.request("alpha","GET","me",401)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

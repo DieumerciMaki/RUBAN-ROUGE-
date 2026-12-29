@@ -543,6 +543,10 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if not is_supreme(user) and ("admin" in (role,target["access_role"]) or target["username"].upper()=="MOBUTU"):
                         return self.json_response({"error":"Gestion réservée à MOBUTU."},403)
                     if uid==user["id"] and role!="admin":return self.json_response({"error":"Vous ne pouvez pas retirer votre propre accès admin"},400)
+                    # Une ancienne session ne doit pas hériter de nouveaux privilèges.
+                    if target["access_role"]==role:
+                        return self.json_response({"id":uid,"access_role":role})
+                    db.execute("DELETE FROM sessions WHERE user_id=?",(uid,))
                     db.execute("UPDATE users SET access_role=? WHERE id=?",(role,uid));audit(db,user,"account.role_changed","account",uid,role);db.commit(); return self.json_response({"id":uid,"access_role":role})
                 if len(p)==3 and p[1]=="warnings":
                     if user["access_role"]!="admin":return self.json_response({"error":"Réservé à l’administrateur"},403)
