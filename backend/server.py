@@ -345,7 +345,9 @@ class AppHandler(SimpleHTTPRequestHandler):
                       COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN a.deaths ELSE 0 END),0) deaths,
                       COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN a.assists ELSE 0 END),0) assists,
                       COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN a.damage ELSE 0 END),0) damage,
-                      (SELECT p.pseudo FROM attendance ma JOIN players p ON p.id=ma.player_id WHERE ma.event_id=e.id AND ma.is_mvp=1 LIMIT 1) mvp
+                      (SELECT p.pseudo FROM attendance ma JOIN players p ON p.id=ma.player_id
+                       WHERE ma.event_id=e.id AND ma.status IN ('present','late') AND ma.is_mvp=1
+                       ORDER BY ma.player_id LIMIT 1) mvp
                       FROM events e LEFT JOIN attendance a ON a.event_id=e.id
                       WHERE e.is_published=1 AND e.report_submitted_at IS NOT NULL GROUP BY e.id
                       ORDER BY e.report_submitted_at DESC LIMIT 6""")
@@ -561,6 +563,9 @@ class AppHandler(SimpleHTTPRequestHandler):
                             if type(value) is not int or not 0 <= value <= limit:
                                 return self.json_response({"error":f"Valeur entière attendue pour {field} (0 à {limit})."},400)
                         payload.append((eid,r["player_id"],r["status"],*[r.get(field,0) for field in fields]))
+                    # Une seule distinction par match, sans imposer de désigner un MVP.
+                    if sum(row.get("is_mvp",0) for row in records) > 1:
+                        return self.json_response({"error":"Désigne un seul MVP pour ce match."},400)
                     screenshot_path=""
                     screenshot_data=str(data.get("screenshot_data") or "")
                     if screenshot_data:

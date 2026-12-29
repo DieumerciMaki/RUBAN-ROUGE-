@@ -86,6 +86,13 @@ class Reports(unittest.TestCase):
                 "result_title":"Match","records":[{"player_id":self.player,"status":status,"kills":2}]})
         self.submit(path, kills=2)
 
+    def test_one_mvp_per_event(self):
+        path = self.operation()
+        other = self.request("alpha","POST","players",201,{"pseudo":"Alt","uid":"second"})
+        records = [{"player_id":pid,"status":"late","is_mvp":1} for pid in (self.player,other["id"])]
+        self.request("alpha","PUT",path+"/attendance",400,{"records":records,"result_title":"Finale"})
+        self.submit(path, is_mvp=1)
+
     def test_publication_requires_separate_admin_action(self):
         event = self.request("alpha", "POST", "events", 201,
                              {"name": "Finale", "date": "2026-01-01", "squad": "TEAM APEX"})
