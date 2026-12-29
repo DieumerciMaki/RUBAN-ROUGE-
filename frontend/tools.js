@@ -370,6 +370,8 @@ function enhanceMatch() {
     const active = cards.filter(played);
     progress.value = cards.filter(card => field(card,'status').value !== 'unknown').length;
     progress.title = progress.value + ' / ' + cards.length + ' présences renseignées';
+    const late = active.filter(card => field(card,'status').value === 'late').length;
+    const absent = progress.value - active.length;
     // Une ligne non jouée serait exclue des statistiques même si elle contient des kills.
     if (!field(cards[0],'status').disabled) {
       const invalid = cards.filter(card => {
@@ -394,6 +396,7 @@ function enhanceMatch() {
     }
     const sum = key => active.reduce((n, card) => n + Number(field(card,key).value), 0);
     totals.textContent = progress.title + ' · ' + active.length + ' en jeu · ' +
+      late + (late===1?' retard · ':' retards · ') + absent + (absent===1?' absence · ':' absences · ') +
       sum('kills') + ' élim. · ' + sum('deaths') + ' morts · ' + sum('assists') + ' assist.';
     const mvp = active.find(card => field(card,'is_mvp').checked);
     // Les champs dépendent du mode de la rencontre.
