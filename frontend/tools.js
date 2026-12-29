@@ -19,7 +19,9 @@ function toolSearch(bar, label) {
 }
 
 function toolSearchKey(text) {
-  return String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  // NFKD permet de retrouver les pseudos stylisés et les chiffres pleine largeur.
+  return String(text).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replaceAll('œ','oe').replaceAll('æ','ae').replace(/[’‘]/g,"'");
 }
 
 function toolFilter(search, rows, apply, include = () => true) {
