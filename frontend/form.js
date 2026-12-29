@@ -24,6 +24,7 @@ function renderRecentForm(root, player, state) {
   const metrics = br
     ? [['kills', 'Éliminations'], ['damage', 'Dégâts'], ['revives', 'Sauvetages']]
     : [['kills', 'Éliminations'], ['objective_score', 'Objectif'], ['assists', 'Assistances']];
+  metrics.push(['deaths','Morts']);
   const number = new Intl.NumberFormat('fr-FR', {maximumFractionDigits: 1});
   const panel = add(root, 'article', 'rr-form');
   const head = add(panel, 'header', 'rr-form-head');
@@ -62,7 +63,7 @@ function renderRecentForm(root, player, state) {
     add(detail, 'strong', '', [date(game), game.event.name, game.won && 'Victoire', game.is_mvp && 'MVP']
       .filter(Boolean).join(' · '));
     const stats = metrics.map(([field, label]) => label + ' ' + number.format(game[field]));
-    stats.push('Morts ' + number.format(game.deaths));
+    stats.push('K/D ' + number.format(game.kills / Math.max(1,game.deaths)));
     if (br && game.placement > 0) stats.push('Top ' + game.placement);
     add(detail, 'span', '', stats.join(' · '));
   }
@@ -78,7 +79,7 @@ function renderRecentForm(root, player, state) {
     const max = Math.max(...values);
     const average = values.reduce((sum, value) => sum + value, 0) / games.length;
     const count = games.length === 1 ? '1 match joué' : games.length + ' derniers matchs joués';
-    insight.textContent = count + ' · Moyenne ' + number.format(average) + ' · Record sur la période ' + number.format(max);
+    insight.textContent = count + ' · Moyenne ' + number.format(average) + (metric.value==='deaths'?' · Minimum '+number.format(Math.min(...values)):' · Record sur la période '+number.format(max));
     bars.replaceChildren();
     games.forEach((game, i) => {
       const button = add(bars, 'button', '');
