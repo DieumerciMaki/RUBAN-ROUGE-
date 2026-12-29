@@ -298,6 +298,27 @@ class AppHandler(SimpleHTTPRequestHandler):
             self.json_response({"error":"Vous n’avez pas la permission pour cette action"}, HTTPStatus.FORBIDDEN); return None
         return user
 
+    def list_directory(self, path):
+        self.send_error(404)
+        return None
+
+    def send_head(self):
+        # GET and HEAD share this check, including paths normalized by the static handler.
+        path = Path(self.translate_path(self.path)).resolve()
+        if path.is_relative_to(UPLOAD_DIR.resolve()):
+            with closing(connect()) as db:
+                event = db.execute("""SELECT division,squad,is_published FROM events
+                                      WHERE result_screenshot=? AND report_submitted_at IS NOT NULL""",
+                                   ("/uploads/" + path.name,)).fetchone()
+                user = self.current_user(db)
+                if not event or path.parent != UPLOAD_DIR.resolve() or not (
+                    event["is_published"] or user and (is_supreme(user) or
+                    (user["division"], user["squad"]) == (event["division"], event["squad"]))
+                ):
+                    self.send_error(404)
+                    return None
+        return super().send_head()
+
     def do_GET(self):
         p = self.parts()
         request_path = urlparse(self.path).path.rstrip("/")

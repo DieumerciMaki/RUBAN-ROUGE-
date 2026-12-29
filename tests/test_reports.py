@@ -15,8 +15,8 @@ class Reports(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
-        config = patch.multiple(server, DB_PATH=root / "test.db", UPLOAD_DIR=root,
-                                getpass=lambda _: "test-fixture-only")
+        config = patch.multiple(server, DB_PATH=root / "test.db", UPLOAD_DIR=root / "uploads",
+                                getpass=lambda _: "test-fixture-only", FRONTEND_DIR=root)
         config.start()
         self.addCleanup(config.stop)
         server.init_database()
@@ -41,12 +41,18 @@ class Reports(unittest.TestCase):
             self.assertEqual(response.status, status, data)
             return data
 
+    def image_status(self, user, path):
+        with closing(HTTPConnection(*self.http.server_address, timeout=5)) as conn:
+            conn.request("GET", path, headers={"Cookie": "rr_session=" + user})
+            return conn.getresponse().status
+
     def test_publication_requires_separate_admin_action(self):
         event = self.request("alpha", "POST", "events", 201,
                              {"name": "Finale", "date": "2026-01-01", "squad": "TEAM APEX"})
         self.assertEqual(event["squad"], "TEAM ALPHA (TA)")
         path = f"events/{event['id']}/"
         report = {"records": [{"player_id": self.player, "status": "present", "kills": 9}],
+                  "screenshot_data": "data:image/png;base64,iVBORw0KGgo=",
                   "result_title": "Victoire"}
         self.request("MOBUTU", "PUT", path + "publish", 400)
         saved = self.request("alpha", "PUT", path + "attendance", 200, report)
@@ -54,5 +60,10 @@ class Reports(unittest.TestCase):
         self.request("alpha", "PUT", path + "attendance", 409, report)
         self.request("alpha", "PUT", path + "publish", 403)
         self.assertEqual(self.request("", "GET", "public", 200)["results"], [])
+        image = self.request("alpha", "GET", "events", 200)[0]["result_screenshot"]
+        self.assertEqual(self.image_status("", image), 404)
+        self.assertEqual(self.image_status("alpha", image), 200)
+        self.assertEqual(self.image_status("MOBUTU", image), 200)
         self.request("MOBUTU", "PUT", path + "publish", 200)
+        self.assertEqual(self.image_status("", image), 200)
         self.assertEqual(self.request("", "GET", "public", 200)["results"][0]["kills"], 9)
