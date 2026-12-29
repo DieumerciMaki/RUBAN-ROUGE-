@@ -389,6 +389,15 @@ class Reports(unittest.TestCase):
         self.assertEqual(player["score"],235)
         self.assertEqual((player["wins"],player["mvps"]),(1,1))
 
+    def test_br_averages(self):
+        with closing(server.connect()) as db:
+            db.execute("UPDATE players SET division='BR',squad='ÉQUIPE SPÉCIALE BR' WHERE id=?",(self.player,))
+            db.commit()
+        self.submit(self.operation(),placement=3,damage=700,survival_seconds=900,revives=2)
+        self.submit(self.operation(),placement=0,damage=300,survival_seconds=600)
+        p=self.request("alpha","GET","players",200)[0]
+        self.assertEqual((p["avg_placement"],p["avg_damage"],p["avg_survival_seconds"],p["revives"]),(3,500,750,2))
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
