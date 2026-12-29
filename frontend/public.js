@@ -61,6 +61,7 @@ const menuButton=$('.menu-toggle');
 const mobileNav=$('.mobile-nav');
 function setMenu(open){
   mobileNav.classList.toggle('open',open);
+  mobileNav.inert=!open;
   mobileNav.setAttribute('aria-hidden',String(!open));
   menuButton.setAttribute('aria-expanded',String(open));
   menuButton.setAttribute('aria-label',open?'Fermer le menu':'Ouvrir le menu');
