@@ -94,6 +94,14 @@ function renderRecentForm(root, player, state) {
       bar.style.height = (max ? 90 * values[i] / max : 0) + 'px';
       add(button, 'small', '', date(game).slice(0, 5));
       button.addEventListener('click', () => selectGame(i));
+      button.addEventListener('keydown',e=>{
+        const target={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:games.length-1}[e.key];
+        if(!Number.isInteger(target))return;
+        e.preventDefault();
+        const index=Math.max(0,Math.min(target,games.length-1));
+        bars.children[index].focus();
+        selectGame(index);
+      });
     });
     selectGame(selected);
     // Ajuster uniquement le défilement horizontal du graphique.
