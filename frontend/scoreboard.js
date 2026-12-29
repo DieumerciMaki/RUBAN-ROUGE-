@@ -9,11 +9,16 @@ function renderScoreboard(root, event, state) {
       placement: r.placement || null
     }));
   if (!rows.length) return;
+  // Sans élimination collective, aucune part ne peut être calculée.
+  const totalKills = rows.reduce((sum, row) => sum + Number(row.kills), 0);
+  const percent = new Intl.NumberFormat('fr-FR', {style: 'percent', maximumFractionDigits: 1});
+  for (const row of rows) row.share = totalKills ? row.kills / totalKills : null;
 
   const duration = s => Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's';
   const columns = [
     ['name', 'Joueur'], ['kills', 'Kills'], ['deaths', 'Morts'], ['assists', 'Assists'],
     ['kd', 'K/D', n => n.toFixed(2)],
+    ['share', 'Part des kills', n => percent.format(n)],
     ...(event.division === 'BR'
       ? [['placement', 'Place'], ['damage', 'Dégâts'], ['revives', 'Sauvetages'], ['survival_seconds', 'Survie', duration]]
       : [['objective_score', 'Objectif']])
@@ -87,7 +92,7 @@ function renderScoreboard(root, event, state) {
     const summary = [
       (event.is_published ? 'Ruban Rouge' : 'Interne · Ruban Rouge') + ' / ' + event.squad,
       event.date + ' · ' + (event.result_title || event.name),
-      rows.reduce((sum, r) => sum + Number(r.kills), 0) + ' éliminations · ' + rows.length + ' joueurs',
+      totalKills + ' éliminations · ' + rows.length + ' joueurs',
       ...rows.map(r => (r.is_mvp ? '★ MVP ' : '') + r.name + ' · ' +
         [r.kills, r.deaths, r.assists].join('/') + ' K/M/A · ' +
         (event.division === 'BR' ? r.damage + ' dégâts' : r.objective_score + ' pts objectif'))
