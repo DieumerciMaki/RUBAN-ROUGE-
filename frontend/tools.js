@@ -103,19 +103,26 @@ function foldCalendarLine(line) {
   return folded;
 }
 
-function downloadOperation(event) {
+function operationCalendar(events) {
   // Conserver une date flottante, sans forcer UTC sur les horaires de l'équipe.
   const escape = value => String(value).replace(/[\\;,]/g,'\\$&').replace(/[\r\n]+/g,'\\n');
-  const calendar = [
-    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Red Ribbon//Operations//FR','BEGIN:VEVENT',
+  return [
+    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Red Ribbon//Operations//FR',
+    ...events.flatMap(event => [
+    'BEGIN:VEVENT',
     'UID:operation-' + event.id + '@red-ribbon.local',
     'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z'),
     'DTSTART:' + event.date.replace(/-/g,'') + 'T' + event.time.slice(0,5).replace(':','') + '00',
     'SUMMARY:' + escape(event.squad + ' · ' + event.name),
-    'END:VEVENT','END:VCALENDAR',''
+    'END:VEVENT']),
+    'END:VCALENDAR',''
   ].map(foldCalendarLine).join('\r\n');
+}
+
+function downloadOperations(events) {
+  const calendar = operationCalendar(events);
   const link = document.createElement('a');
-  link.download = 'rr-' + event.id + '.ics';
+  link.download = events.length === 1 ? 'rr-' + events[0].id + '.ics' : 'planning-rr.ics';
   link.href = URL.createObjectURL(new Blob([calendar],{type:'text/calendar;charset=utf-8'}));
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
@@ -138,7 +145,7 @@ function enhanceOperations() {
       const calendar = document.createElement('button');
       calendar.className = 'rr-tool';
       calendar.textContent = 'Ajouter à mon calendrier (.ics)';
-      calendar.onclick = () => downloadOperation(event);
+      calendar.onclick = () => downloadOperations([event]);
       actions.append(calendar);
     }
     if (canWrite() && !event.report_submitted_at) {
@@ -161,7 +168,18 @@ function enhanceOperations() {
   });
   // Les horaires saisis par le capitaine sont exprimés en heure locale.
   const starts = row => new Date(eventOf(row).date + 'T' + eventOf(row).time);
-  const update = toolFilter(search, rows, null, row => {
+  const exportPlan = document.createElement('button');
+  bar.append(exportPlan);
+  const upcoming = () => rows.filter(row => !row.hidden && starts(row) >= Date.now()).map(eventOf);
+  exportPlan.onclick = () => {
+    const events = upcoming();
+    if (events.length) downloadOperations(events);
+  };
+  const update = toolFilter(search, rows, () => {
+    const count = upcoming().length;
+    exportPlan.hidden = count < 2;
+    exportPlan.textContent = 'Exporter le planning · ' + count + ' matchs (.ics)';
+  }, row => {
     const event = eventOf(row);
     if (schedule.value === 'next' && starts(row) < Date.now()) return false;
     if (schedule.value === 'past' && starts(row) >= Date.now()) return false;
