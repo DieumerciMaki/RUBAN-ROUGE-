@@ -76,6 +76,7 @@ async function loadPublicData(){
 
 // La délégation reste active même après une actualisation du palmarès.
 const viewer=$('#capture-viewer');
+let currentCapture;
 // Les erreurs de chargement des images ne remontent pas en phase de propagation.
 $('#public-results').addEventListener('error',e=>{
   if(!e.target.matches('.result-media img'))return;
@@ -88,15 +89,31 @@ $('#public-results').addEventListener('error',e=>{
 $('#public-results').addEventListener('click',event=>{
   const trigger=event.target.closest('.view-capture');
   if(!trigger)return;
+  currentCapture=trigger;
+  const single=$$('.view-capture').length<2;
+  $('#capture-prev').hidden=$('#capture-next').hidden=single;
   const source=$('img',trigger.parentElement);
   const image=$('img',viewer);
   const card=trigger.closest('.public-result-card');
   $('#capture-caption').textContent=$('h3',card).textContent+' · '+$('.result-copy small',card).textContent;
   image.alt=source.alt;
   image.src=source.src;
-  viewer.showModal();
+  if(!viewer.open)viewer.showModal();
 });
 viewer.addEventListener('close',()=>$('img',viewer).removeAttribute('src'));
+function browseCapture(delta){
+  const list=$$('.view-capture');
+  const index=list.indexOf(currentCapture);
+  if(list.length)list[(index+delta+list.length)%list.length].click();
+}
+$('#capture-prev').onclick=()=>browseCapture(-1);
+$('#capture-next').onclick=()=>browseCapture(1);
+viewer.addEventListener('keydown',event=>{
+  if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+    event.preventDefault();
+    browseCapture(event.key==='ArrowLeft'?-1:1);
+  }
+});
 function renderResults(){
   const root=$('#public-results'),results=publicData.results||[];
   // Les dégâts complètent les éliminations en BR, les assistances restent visibles en MJ.
