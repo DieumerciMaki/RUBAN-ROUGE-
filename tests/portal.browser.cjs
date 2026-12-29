@@ -219,3 +219,17 @@ test('cancelling logout preserves drafts', async t => {
   await p.evaluate(()=>document.querySelector('#logout').click());
   assert.equal(await p.inputValue('#result-summary'),'Brouillon');
 });
+
+test('match review cancellation never sends a report', async t => {
+  const p = await portal(t);
+  await view(p,'attendance');
+  await sheet(p,1);
+  await p.fill('#result-title','Finale');
+  await p.selectOption('[data-field=status]','present');
+  let requests=0;
+  p.on('request',r=>{if(r.method()==='PUT')requests++});
+  p.once('dialog',d=>d.dismiss());
+  await p.click('#save-attendance');
+  assert.equal(requests,0);
+  assert.equal(await p.isEnabled('#save-attendance'),true);
+});
