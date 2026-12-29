@@ -15,6 +15,7 @@
   <script type="module" src="/public.js"></script>
 </head>
 <body>
+  <a class="skip-main" href="#main">Aller au contenu</a>
   <div class="noise" aria-hidden="true"></div>
   <div class="cursor-glow" aria-hidden="true"></div>
 
@@ -30,7 +31,7 @@
   </header>
   <div class="mobile-nav" id="mobile-links" role="navigation" aria-label="Navigation mobile" aria-hidden="true"><a href="#identite">Identité</a><a href="#divisions">Divisions</a><a href="#palmares">Palmarès</a><a href="#effectif">Effectif</a><a href="#recrutement">Recrutement</a><a href="/portal">Espace membre</a></div>
 
-  <main>
+  <main id="main" tabindex="-1">
     <section class="hero">
       <canvas id="hero-canvas" aria-hidden="true"></canvas>
       <div class="hero-emblem" aria-hidden="true"><img src="/assets/ruban-rouge-emblem-3d.webp" alt=""></div>
