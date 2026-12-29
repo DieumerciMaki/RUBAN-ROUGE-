@@ -155,3 +155,14 @@ test('BR event scheduling hides MJ rules and limits squads', async t => {
   await p.selectOption('#event-division','MJ');
   assert.equal(await p.locator('#event-squad option').count(),4);
 });
+
+test('draft text stays scoped to a single operation', async t => {
+  const p = await portal(t);
+  await view(p,'attendance');
+  await sheet(p,1);
+  await p.fill('#result-title','Finale');
+  await sheet(p,2);
+  assert.equal(await p.inputValue('#result-title'),'');
+  await sheet(p,1);
+  assert.equal(await p.inputValue('#result-title'),'Finale');
+});
