@@ -70,6 +70,15 @@ function renderRecentForm(root, player, state) {
     stats.push('K/D ' + number.format(game.kills / Math.max(1,game.deaths)));
     if (br && game.placement > 0) stats.push('Top ' + game.placement);
     add(detail, 'span', '', stats.join(' · '));
+    if(games.length>1){
+      const field=metric.value;
+      const average=games.reduce((sum,item)=>sum+Number(item[field]||0),0)/games.length;
+      const delta=(game[field]||0)-average;
+      const label=metric.selectedOptions[0].textContent;
+      const difference=formatStat(field,Math.abs(delta));
+      add(detail,'span','',label+' · '+(difference===formatStat(field,0)?'Dans la moyenne':
+        (delta>0?'+':'−')+difference+' par rapport à la moyenne'));
+    }
   }
 
   function draw() {
