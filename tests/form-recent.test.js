@@ -59,3 +59,13 @@ test('Le temps de survie arrondit la moyenne avant conversion en minutes',()=>{
   assert.match(summary.textContent,/Moyenne 1m 00s/);
   assert.match(detail.children[2].textContent,/\+0m 01s/);
 });
+
+test('La navigation reste dans le graphique au premier et dernier match',()=>{
+  const {bars}=chart([{},{}]);
+  for(const [key,index] of [['Home',0],['ArrowLeft',0],['End',1],['ArrowRight',1]]){
+    bars.children[index].keydown({key,preventDefault(){}});
+    assert.equal(bars.children[index].focused,true);
+    assert.equal(bars.children[index].attrs['aria-pressed'],'true');
+    assert.equal(bars.children[1-index].attrs['aria-pressed'],'false');
+  }
+});
