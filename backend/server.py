@@ -161,8 +161,11 @@ def init_database():
         }.items():
             if column not in event_columns:
                 db.execute(f"ALTER TABLE events ADD COLUMN {column} {definition}")
-        db.execute("UPDATE events SET division='BR' WHERE division='MJ' AND (UPPER(name) LIKE '% BR %' OR UPPER(name) LIKE 'BR %' OR UPPER(name) LIKE '% BR' OR UPPER(notes) LIKE '% BR %')")
-        db.execute("UPDATE events SET squad='ÉQUIPE SPÉCIALE BR' WHERE division='BR'")
+        # La déduction par nom ne concerne que les anciennes bases sans division.
+        if "division" not in event_columns:
+            db.execute("UPDATE events SET division='BR' WHERE division='MJ' AND (UPPER(name) LIKE '% BR %' OR UPPER(name) LIKE 'BR %' OR UPPER(name) LIKE '% BR' OR UPPER(notes) LIKE '% BR %')")
+        if "squad" not in event_columns or "division" not in event_columns:
+            db.execute("UPDATE events SET squad='ÉQUIPE SPÉCIALE BR' WHERE division='BR'")
         user_columns = {row[1] for row in db.execute("PRAGMA table_info(users)")}
         if "approved" not in user_columns:
             db.execute("ALTER TABLE users ADD COLUMN approved INTEGER NOT NULL DEFAULT 0 CHECK(approved IN (0,1))")

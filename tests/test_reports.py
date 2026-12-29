@@ -98,6 +98,12 @@ class Reports(unittest.TestCase):
         self.assertNotIn("notes", self.request("", "GET", "public", 200)["events"][0])
         self.assertEqual(self.request("alpha", "GET", "events", 200)[0]["notes"], "stratégie secrète")
 
+    def test_br_in_notes_does_not_move_an_mj_match(self):
+        self.operation(notes="avant match BR prévu demain")
+        server.init_database()
+        events = self.request("alpha", "GET", "events", 200)
+        self.assertEqual([e["division"] for e in events], ["MJ"])
+
     def test_publication_requires_separate_admin_action(self):
         event = self.request("alpha", "POST", "events", 201,
                              {"name": "Finale", "date": "2026-01-01", "squad": "TEAM APEX"})
