@@ -190,7 +190,15 @@ function renderAdmin(){if(state.user?.access_role!=='admin')return;
   };
   search.oninput();
   $('#admin-recruits').innerHTML=state.recruits.slice(0,6).map(r=>`<div class="admin-recruit"><span class="status-dot ${esc(r.status)}"></span><div><strong>${esc(r.pseudo)}</strong><small>${esc(r.division)} · ${esc(r.country)} · ${esc(r.contact)}</small></div><b>${esc(r.status)}</b></div>`).join('')||'<div class="empty">AUCUNE CANDIDATURE</div>';
-  $('#audit-log').innerHTML=state.auditLogs.slice(0,10).map(log=>`<div class="audit-row"><span></span><div><strong>${esc(actionText[log.action]||log.action)}</strong><small>${esc(log.actor_name)} · ${esc(log.target_label)}${log.details?' · '+esc(log.details):''}</small></div><time>${new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(log.created_at.replace(' ','T')+'Z'))}</time></div>`).join('')||'<div class="empty">LE JOURNAL EST PRÊT</div>';
+  // Le serveur borne déjà la liste des journaux accessibles.
+  const more=$('#more-logs');
+  let count=10;
+  function drawLogs(){
+    more.hidden=count>=state.auditLogs.length;
+      $('#audit-log').innerHTML=state.auditLogs.slice(0,count).map(log=>`<div class="audit-row"><span></span><div><strong>${esc(actionText[log.action]||log.action)}</strong><small>${esc(log.actor_name)} · ${esc(log.target_label)}${log.details?' · '+esc(log.details):''}</small></div><time>${new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(log.created_at.replace(' ','T')+'Z'))}</time></div>`).join('')||'<div class="empty">LE JOURNAL EST PRÊT</div>';
+  }
+  more.onclick=()=>{count+=10;drawLogs()};
+  drawLogs();
   $('#setting-name').value=state.settings.team_name||'RUBAN ROUGE';$('#setting-region').value=state.settings.region||'Afrique';$$('[data-user]').forEach(select=>select.addEventListener('change',async()=>{
 // Vérifier le destinataire avant de modifier ses droits.
 const user=state.users.find(u=>String(u.id)===select.dataset.user);
