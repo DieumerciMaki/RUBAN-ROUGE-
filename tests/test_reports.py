@@ -57,6 +57,7 @@ class Reports(unittest.TestCase):
         self.request("MOBUTU", "PUT", path + "publish", 400)
         saved = self.request("alpha", "PUT", path + "attendance", 200, report)
         self.assertEqual([p["id"] for p in saved["players"]], [self.player])
+        self.assertEqual(saved["players"][0]["kd_ratio"], 9)
         self.request("alpha", "PUT", path + "attendance", 409, report)
         self.request("alpha", "PUT", path + "publish", 403)
         self.assertEqual(self.request("", "GET", "public", 200)["results"], [])
