@@ -152,12 +152,13 @@ $('#public-results').addEventListener('click',event=>{
   const trigger=event.target.closest('.view-capture');
   if(!trigger)return;
   currentCapture=trigger;
-  const single=$$('.view-capture').length<2;
+  const captures=$$('.view-capture');
+  const single=captures.length<2;
   $('#capture-prev').hidden=$('#capture-next').hidden=single;
   const source=$('img',trigger.parentElement);
   const image=$('img',viewer);
   const card=trigger.closest('.public-result-card');
-  $('#capture-caption').textContent=(single?'':($('.view-capture').indexOf(trigger)+1)+' / '+$$('.view-capture').length+' · ')+$('h3',card).textContent+' · '+$('.result-copy small',card).textContent;
+  $('#capture-caption').textContent=(single?'':(captures.indexOf(trigger)+1)+' / '+captures.length+' · ')+$('h3',card).textContent+' · '+$('.result-copy small',card).textContent;
   image.alt=source.alt;
   image.src=source.src;
   if(!viewer.open)viewer.showModal();
