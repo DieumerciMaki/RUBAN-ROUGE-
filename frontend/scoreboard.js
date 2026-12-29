@@ -68,6 +68,7 @@ function renderScoreboard(root, event, state) {
   const copy = add(bar, 'button', 'Copier le résumé');
   copy.type = 'button';
   const feedback = add(board, 'div');
+  let copyRequest = 0;
   feedback.setAttribute('role', 'status');
   const scroll = add(board, 'div', null, 'rr-score-scroll');
   scroll.tabIndex = 0;
@@ -97,6 +98,7 @@ function renderScoreboard(root, event, state) {
     mine.onclick = () => {
       personal = !personal;
       copy.textContent = personal ? 'Copier mon score' : 'Copier le résumé';
+      copyRequest++;
       feedback.replaceChildren();
       mine.setAttribute('aria-pressed',String(personal));
       mine.textContent = personal ? 'Voir toute l’équipe' : 'Mon score uniquement';
@@ -116,6 +118,7 @@ function renderScoreboard(root, event, state) {
   });
 
   function sort(field) {
+    copyRequest++;
     direction = key === field ? -direction : ['placement', 'name', 'deaths'].includes(field) ? 1 : -1;
     key = field;
     buttons.forEach((button, index) => {
@@ -153,11 +156,14 @@ function renderScoreboard(root, event, state) {
   setDensity();
 
   copy.onclick = async () => {
+    const request = ++copyRequest;
     const summary = scoreboardSummary(event, rows, personal ? state.user.player_id : null);
     try {
       await navigator.clipboard.writeText(summary);
+      if (request !== copyRequest) return;
       feedback.textContent = 'Résumé copié.';
     } catch {
+      if (request !== copyRequest) return;
       feedback.textContent = 'Copie manuelle du résumé';
       const text = add(feedback, 'textarea');
       text.setAttribute('aria-label', 'Résumé du match');
