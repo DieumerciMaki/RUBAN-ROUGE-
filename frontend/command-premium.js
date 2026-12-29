@@ -193,6 +193,12 @@ function rememberSheet(){
   if(title||summary||file||fields.size)drafts.set(activeSheet,{title,summary,file,fields});
   else drafts.delete(activeSheet);
 }
+window.addEventListener('beforeunload',event=>{
+  rememberSheet();
+  if(!drafts.size)return;
+  event.preventDefault();
+  event.returnValue=true;
+});
 function restoreSheet(){
   const draft=drafts.get(activeSheet);
   if(!draft)return;
@@ -257,7 +263,48 @@ $('#result-screenshot').addEventListener('change',event=>{
   preview.src=URL.createObjectURL(file);
   preview.hidden=false;
 });
-$('#attendance-event').addEventListener('change',renderAttendanceRows);$('#save-attendance').addEventListener('click',async()=>{const eventId=$('#attendance-event').value,event=state.events.find(e=>String(e.id)===String(eventId));if(!event)return toast('Sélectionne une opération',true);if(event.report_submitted_at)return toast('Ce rapport est déjà verrouillé',true);const records=$$('.attendance-card').map(row=>{const record={player_id:Number(row.dataset.player)};$$('[data-field]',row).forEach(input=>record[input.dataset.field]=input.type==='checkbox'?(input.checked?1:0):input.tagName==='SELECT'?input.value:Number(input.value||0));return record});if(!records.length)return toast('Aucun joueur dans l’effectif',true);const result_title=$('#result-title').value.trim();if(!result_title)return toast('Ajoute un titre au résultat',true);if(!confirm('Envoyer ce rapport interne ? Il sera verrouillé définitivement pour éviter les doubles envois.'))return;try{const screenshot_data=await readScreenshot($('#result-screenshot').files[0]);await api(`/events/${eventId}/attendance`,{method:'PUT',body:JSON.stringify({records,result_title,result_summary:$('#result-summary').value.trim(),screenshot_data})});await refresh();toast('Rapport envoyé en interne et verrouillé — en attente de MOBUTU')}catch(e){toast(e.message,true)}});
+$('#attendance-event').addEventListener('change',renderAttendanceRows);
+let sendingReport=false;
+$('#save-attendance').addEventListener('click',async()=>{
+  if(sendingReport)return;
+  const eventId=$('#attendance-event').value;
+  const event=state.events.find(e=>String(e.id)===eventId);
+  if(!event||event.report_submitted_at)return;
+  const records=$$('.attendance-card').map(row=>{
+    const record={player_id:Number(row.dataset.player)};
+    for(const input of $$('[data-field]',row)){
+      record[input.dataset.field]=input.type==='checkbox'?Number(input.checked):
+        input.tagName==='SELECT'?input.value:Number(input.value||0);
+    }
+    return record;
+  });
+  const result_title=$('#result-title').value.trim();
+  if(!result_title)return toast('Ajoute un titre au résultat',true);
+  const result_summary=$('#result-summary').value.trim();
+  const participants=records.filter(r=>['present','late'].includes(r.status));
+  const kills=participants.reduce((sum,r)=>sum+r.kills,0);
+  if(!confirm([event.squad+' · '+event.name,result_title,
+    participants.length+' en jeu · '+kills+' éliminations',
+    'Envoyer et verrouiller ce rapport interne ?'].join('\n')))return;
+  sendingReport=true;
+  const view=$('#view-attendance');
+  view.inert=true;
+  try{
+    const screenshot_data=await readScreenshot($('#result-screenshot').files[0]);
+    await api('/events/'+eventId+'/attendance',{method:'PUT',
+      body:JSON.stringify({records,result_title,result_summary,screenshot_data})});
+    drafts.delete(eventId);
+    if(activeSheet===eventId)activeSheet='';
+    // Même si l’actualisation échoue, un envoi confirmé reste définitif.
+    event.report_submitted_at=new Date().toISOString().slice(0,19).replace('T',' ');
+    $('#save-attendance').disabled=true;
+    try{await refresh()}catch{
+      return toast('Rapport envoyé. Recharge la page pour voir les statistiques.',true);
+    }
+    toast('Rapport interne verrouillé · En attente de MOBUTU');
+  }catch(e){toast(e.message,true)}
+  finally{sendingReport=false;view.inert=false}
+});
 
 function contactLink(contact){
   // Ne pas déduire un indicatif à partir du pays ou d’un pseudo Discord.
