@@ -160,6 +160,9 @@ tabs.forEach((tab,index)=>{
   });
 });
 activateRoster(tabs[0]);
+for(const link of $$('[data-roster]')){
+  link.onclick=()=>activateRoster(tabs.find(tab=>tab.dataset.tab===link.dataset.roster));
+}
 
 function renderEvents(){
   if(!publicData.events.length){$('#event-list').innerHTML='<div class="event-row"><span>—</span><div><small>CALENDRIER</small><strong>Prochaines activités à venir</strong></div></div>';return}
