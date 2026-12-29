@@ -98,6 +98,12 @@ class Reports(unittest.TestCase):
         self.request("","POST","public/applications",400,{**data,"age":"1234"})
         self.request("","POST","public/applications",201,data)
 
+    def test_pending_duplicate(self):
+        data={"pseudo":"Test","country":"CD","division":"BR","player_role":"Flex","contact":"Discord"}
+        self.request("","POST","public/applications",201,data)
+        self.request("","POST","public/applications",409,{**data,"pseudo":"test"})
+        self.request("","POST","public/applications",201,{**data,"division":"MP"})
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

@@ -424,6 +424,12 @@ class AppHandler(SimpleHTTPRequestHandler):
                     player_role, contact = clean("player_role", 60), clean("contact", 120)
                     if not all((pseudo,country,player_role,contact)) or division not in {"BR","MP","STAFF"}:
                         return self.json_response({"error":"Merci de compléter tous les champs obligatoires."},400)
+                    # Deux onglets ouverts peuvent envoyer la même candidature simultanément.
+                    db.execute("BEGIN IMMEDIATE")
+                    if db.execute("""SELECT 1 FROM recruitment_applications WHERE status='pending'
+                                  AND pseudo=? COLLATE NOCASE AND division=? AND contact=? COLLATE NOCASE""",
+                                  (pseudo,division,contact)).fetchone():
+                        return self.json_response({"error":"Cette candidature est déjà en attente."},409)
                     # L’âge reste facultatif et ne doit pas être tronqué.
                     age = str(data.get("age","")).strip()
                     if age and (not age.isdecimal() or len(age)>3 or not 1<=int(age)<=120):
