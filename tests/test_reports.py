@@ -67,6 +67,12 @@ class Reports(unittest.TestCase):
         self.submit(path,400,revives=2)
         self.submit(path,objective_score=13,damage=0)
 
+    def test_capture_encoding(self):
+        self.request("alpha","PUT",self.operation()+"/attendance",400,{
+            "records":[{"player_id":self.player,"status":"present"}],
+            "result_title":"Match","screenshot_data":"data:image/png,iVBORw0KGgo="})
+        self.assertFalse(list(server.UPLOAD_DIR.iterdir()))
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

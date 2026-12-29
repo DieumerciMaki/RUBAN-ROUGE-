@@ -618,6 +618,8 @@ class AppHandler(SimpleHTTPRequestHandler):
                             header,encoded=screenshot_data.split(",",1)
                             mime=header.split(";")[0].split(":",1)[1]
                             extensions={"image/png":"png","image/jpeg":"jpg","image/webp":"webp"}
+                            # Le navigateur transmet une URL de données en base64.
+                            if header != f"data:{mime};base64":raise ValueError("encodage")
                             if mime not in extensions:raise ValueError("format")
                             raw=base64.b64decode(encoded,validate=True)
                             if len(raw)>5*1024*1024:raise ValueError("size")
