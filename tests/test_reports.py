@@ -425,6 +425,13 @@ class Reports(unittest.TestCase):
         player=self.request("alpha","POST","players",201,{"pseudo":" Test R><R R><R ","uid":"two"})
         self.assertEqual(player["pseudo"],"Test R><R")
 
+    def test_uid_consistency(self):
+        for value in (None," ",""):
+            self.request("alpha","POST","players",400,{"pseudo":"Test","uid":value})
+            self.request("alpha","PUT",f"players/{self.player}",400,{"uid":value})
+        saved=self.request("alpha","PUT",f"players/{self.player}",200,{"uid":" 009 "})
+        self.assertEqual(saved["uid"],"009")
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
