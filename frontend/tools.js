@@ -87,6 +87,22 @@ function enhanceRoster() {
   });
 }
 
+function foldCalendarLine(line) {
+  // RFC 5545 : la limite est en octets, sans découper un caractère UTF-8.
+  const encoder = new TextEncoder();
+  let length = 0, folded = '';
+  for (const char of line) {
+    const size = encoder.encode(char).length;
+    if (length + size > 75) {
+      folded += '\r\n ';
+      length = 1;
+    }
+    folded += char;
+    length += size;
+  }
+  return folded;
+}
+
 function downloadOperation(event) {
   // Conserver une date flottante, sans forcer UTC sur les horaires de l'équipe.
   const escape = value => String(value).replace(/[\\;,]/g,'\\$&').replace(/[\r\n]+/g,'\\n');
@@ -97,7 +113,7 @@ function downloadOperation(event) {
     'DTSTART:' + event.date.replace(/-/g,'') + 'T' + event.time.slice(0,5).replace(':','') + '00',
     'SUMMARY:' + escape(event.squad + ' · ' + event.name),
     'END:VEVENT','END:VCALENDAR',''
-  ].join('\r\n');
+  ].map(foldCalendarLine).join('\r\n');
   const link = document.createElement('a');
   link.download = 'rr-' + event.id + '.ics';
   link.href = URL.createObjectURL(new Blob([calendar],{type:'text/calendar;charset=utf-8'}));
