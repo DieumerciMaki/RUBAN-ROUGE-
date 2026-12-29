@@ -217,6 +217,18 @@ class Reports(unittest.TestCase):
         other=next(u for u in self.request("MOBUTU","GET","users",200) if u["username"]=="bravo")
         self.request("alpha","PUT",f"users/{other['id']}",403,{"access_role":"vice_captain"})
 
+    def test_global_administration(self):
+        with closing(server.connect()) as db:
+            db.execute("UPDATE users SET access_role='admin' WHERE username='alpha'")
+            db.commit()
+        self.request("alpha","GET","account-requests",403)
+        self.request("alpha","PUT","account-requests/1",403,{"decision":"approved"})
+        self.request("alpha","PUT","settings",403,{"team_name":"Other"})
+        self.request("MOBUTU","POST","events",201,{"name":"Global","date":"2026-01-01"})
+        self.operation()
+        self.assertEqual(len(self.request("alpha","GET","audit-logs",200)),1)
+        self.assertEqual(len(self.request("MOBUTU","GET","audit-logs",200)),2)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

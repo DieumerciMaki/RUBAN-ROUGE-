@@ -420,6 +420,7 @@ class AppHandler(SimpleHTTPRequestHandler):
                       FROM warnings w JOIN users target ON target.id=w.user_id JOIN users issuer ON issuer.id=w.issued_by
                       ORDER BY w.status,w.created_at DESC"""))
                 if p == ["api","account-requests"]:
+                    if not is_supreme(user): return self.json_response({"error":"Réservé à MOBUTU."},403)
                     if not self.require(db,{"admin"}): return
                     return self.json_response(rows(db,"SELECT id,username,display_name,status,created_at FROM account_requests ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END,created_at DESC"))
                 if p == ["api","recruitment-applications"]:
@@ -431,7 +432,9 @@ class AppHandler(SimpleHTTPRequestHandler):
                 if p == ["api","audit-logs"]:
                     if not self.require(db,{"admin"}): return
                     return self.json_response(rows(db,"""SELECT l.*,COALESCE(u.display_name,'Site public') actor_name
-                      FROM audit_logs l LEFT JOIN users u ON u.id=l.actor_user_id ORDER BY l.created_at DESC,l.id DESC LIMIT 150"""))
+                      FROM audit_logs l LEFT JOIN users u ON u.id=l.actor_user_id
+                      WHERE ? OR l.actor_user_id=?
+                      ORDER BY l.created_at DESC,l.id DESC LIMIT 150""",(is_supreme(user),user["id"])))
                 if p == ["api","players"]: return self.json_response(scoped_players(db,user))
                 if p == ["api","events"]: return self.json_response(scoped_events(db,user))
                 if p == ["api","settings"]: return self.json_response(dict(db.execute("SELECT * FROM settings WHERE id=1").fetchone()))
@@ -604,6 +607,8 @@ class AppHandler(SimpleHTTPRequestHandler):
                     db.commit()
                     return self.json_response({"id":wid,"status":status})
                 if len(p)==3 and p[1]=="account-requests":
+                    # Les demandes historiques n’ont pas de rattachement à une équipe.
+                    if not is_supreme(user): return self.json_response({"error":"Réservé à MOBUTU."},403)
                     if user["access_role"]!="admin":return self.json_response({"error":"Réservé à l’administrateur"},403)
                     db.execute("BEGIN IMMEDIATE")
                     rid=int(p[2]); decision=data.get("decision"); request=db.execute("SELECT * FROM account_requests WHERE id=? AND status='pending'",(rid,)).fetchone()
@@ -737,6 +742,7 @@ class AppHandler(SimpleHTTPRequestHandler):
                     db.commit()
                     return self.json_response({"saved":len(records),"locked":True,"players":scoped_players(db,user)})
                 if p==["api","settings"]:
+                    if not is_supreme(user): return self.json_response({"error":"Réservé à MOBUTU."},403)
                     if user["access_role"]!="admin":return self.json_response({"error":"Réservé à l’administrateur"},403)
                     db.execute("UPDATE settings SET team_name=?,tag='R><R',region=?,game='Call of Duty: Mobile' WHERE id=1",(data.get("team_name","RUBAN ROUGE"),data.get("region","Afrique")));audit(db,user,"settings.updated","settings","Ruban Rouge",data.get("region","Afrique"));db.commit();return self.json_response(dict(db.execute("SELECT * FROM settings WHERE id=1").fetchone()))
             return self.json_response({"error":"Route introuvable"},404)
