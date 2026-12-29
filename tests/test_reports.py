@@ -62,6 +62,11 @@ class Reports(unittest.TestCase):
             "records":[{"player_id":self.player,"status":"unknown"}]})
         self.submit(path)
 
+    def test_division_fields(self):
+        path = self.operation()
+        self.submit(path,400,revives=2)
+        self.submit(path,objective_score=13,damage=0)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
