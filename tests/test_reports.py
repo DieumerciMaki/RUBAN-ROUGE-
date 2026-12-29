@@ -296,6 +296,12 @@ class Reports(unittest.TestCase):
         self.request("alpha","POST","events",403,{"name":"Inédit","date":"2027-05-04"})
         self.assertEqual(len(self.request("alpha","GET","events",200)),1)
 
+    def test_account_rollback(self):
+        data={"username":"ALPHA","uid":"new-player","pseudo":"Nouveau","password":"test-only-456"}
+        self.request("alpha","POST","admin/player-accounts",409,data)
+        self.assertEqual(len(self.request("alpha","GET","players",200)),1)
+        self.request("alpha","POST","admin/player-accounts",201,{**data,"username":"other"})
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
