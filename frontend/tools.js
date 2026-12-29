@@ -63,6 +63,9 @@ function enhanceRoster() {
   const roles = [...new Set([...players.values()].map(p=>p.role).filter(Boolean))].sort();
   const role = toolSelect(bar, 'Rôle du joueur', {'':'Tous les rôles', ...Object.fromEntries(roles.map(r=>[r,r]))});
   role.hidden = roles.length < 2;
+  const experience = toolSelect(bar, 'Expérience de match', {
+    all:'Tous les profils', debut:'Aucun match joué', played:'Au moins un match'
+  });
   const name = row => $('.roster-name', row).textContent;
   const rate = row => Number(players.get(name(row))?.presence || 0);
   for (const row of rows) {
@@ -99,10 +102,14 @@ function enhanceRoster() {
   };
   const refreshRoster = toolFilter(search, rows, () => {
     for (const section of $$('.squad-section', board)) {
-      section.hidden = !!(search.value.trim() || role.value) && !$('.roster-row:not([hidden])', section);
+      section.hidden = !!(search.value.trim() || role.value || experience.value !== 'all') && !$('.roster-row:not([hidden])', section);
     }
-  }, row=> !role.value || players.get(name(row))?.role===role.value);
-  role.onchange=refreshRoster;
+  }, row=> {
+    const p = players.get(name(row));
+    if (role.value && p?.role !== role.value) return false;
+    return experience.value === 'all' || (Number(p?.events_played || 0)>0) === (experience.value === 'played');
+  });
+  role.onchange=experience.onchange=refreshRoster;
 }
 
 function foldCalendarLine(line) {
