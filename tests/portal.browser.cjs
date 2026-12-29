@@ -135,3 +135,13 @@ test('failed application updates restore the prior status', async t => {
   await p.selectOption('[data-recruit="1"]','accepted');
   await p.waitForFunction(()=>document.querySelector('[data-recruit="1"]').value==='pending');
 });
+
+test('new account secrets are cleared after cancellation', async t => {
+  const p = await portal(t);
+  await p.evaluate(()=>document.querySelector('#player-dialog').showModal());
+  await p.click('#generate-pass');
+  const password='#player-form [name=password]';
+  assert.equal((await p.inputValue(password)).length,24);
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(()=>document.querySelector('#player-form [name=password]').value==='');
+});
