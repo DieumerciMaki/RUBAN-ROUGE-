@@ -146,6 +146,13 @@ class Reports(unittest.TestCase):
             conn.request("POST","/api/events",headers={"Content-Length":"99999999"})
             self.assertEqual(conn.getresponse().status,400)
 
+    def test_browser_headers(self):
+        with closing(HTTPConnection(*self.http.server_address,timeout=5)) as conn:
+            conn.request("GET","/api/health")
+            response=conn.getresponse()
+            self.assertEqual(response.getheader("Referrer-Policy"),"no-referrer")
+            self.assertIn("frame-ancestors 'none'",response.getheader("Content-Security-Policy"))
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

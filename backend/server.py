@@ -274,6 +274,9 @@ class AppHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        # Les contrôles du portail ne doivent pas être superposés dans une iframe tierce.
+        self.send_header("Content-Security-Policy","frame-ancestors 'none'; base-uri 'self'; object-src 'none'")
+        self.send_header("Referrer-Policy","no-referrer")
         super().end_headers()
 
     def json_response(self, payload, status=HTTPStatus.OK, cookie=None):
