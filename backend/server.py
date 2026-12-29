@@ -449,6 +449,8 @@ class AppHandler(SimpleHTTPRequestHandler):
                     # Sans profil joueur, aucune équipe ne peut être déduite de façon fiable.
                     if user["player_id"] is None and not is_supreme(user):
                         return self.json_response({"error":"Compte sans équipe. Contacte ton capitaine."},403)
+                    # Conserver les connexions actives des autres appareils.
+                    db.execute("DELETE FROM sessions WHERE expires_at<=?",(datetime.now(timezone.utc).isoformat(),))
                     token=secrets.token_urlsafe(32); expiry=(datetime.now(timezone.utc)+timedelta(hours=SESSION_HOURS)).isoformat()
                     db.execute("INSERT INTO sessions(token,user_id,expires_at) VALUES(?,?,?)",(token,user["id"],expiry)); db.commit()
                     safe={k:user[k] for k in ("id","username","display_name","access_role","player_id")}

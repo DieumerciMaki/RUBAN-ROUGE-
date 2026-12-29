@@ -112,6 +112,14 @@ class Reports(unittest.TestCase):
         logs=self.request("MOBUTU","GET","audit-logs",200)
         self.assertEqual(sum(r["action"]=="application.status_changed" for r in logs),1)
 
+    def test_expired_session_cleanup(self):
+        with closing(server.connect()) as db:
+            db.execute("UPDATE sessions SET expires_at='2000-01-01' WHERE token='alpha'")
+            db.commit()
+        self.request("","POST","auth/login",200,{"username":"MOBUTU","password":"test-fixture-only"})
+        with closing(server.connect()) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM sessions").fetchone()[0],2)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
