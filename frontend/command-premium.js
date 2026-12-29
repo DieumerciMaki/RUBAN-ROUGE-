@@ -228,6 +228,11 @@ function syncSquads(){const select=$('#account-squad');select.innerHTML=squadOpt
 function syncEventSquads(){const select=$('#event-squad');select.innerHTML=squadOptions($('#event-division').value).map(name=>`<option>${esc(name)}</option>`).join('');if(!isSupreme())select.value=state.user.squad}
 $('#account-division').addEventListener('change',syncSquads);$('#event-division').addEventListener('change',syncEventSquads);
 function syncDivisionControls(){const division=state.user?.division||'MJ',locked=!isSupreme();$('#account-division').disabled=locked;$('#account-squad').disabled=locked;$('#event-division').disabled=locked;$('#event-squad').disabled=locked;if(locked){$('#account-division').value=division;$('#event-division').value=division}syncSquads();syncEventSquads()}
+// Même après annulation, le secret ne reste pas affiché à la réouverture.
+$('#player-dialog').addEventListener('close',()=>{
+  $('#player-form').elements.password.value='';
+  $('#player-form .form-message').textContent='';
+});
 $('#player-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;try{const payload=Object.fromEntries(new FormData(form));payload.division=isSupreme()?$('#account-division').value:state.user.division;payload.squad=isSupreme()?$('#account-squad').value:state.user.squad;await api('/admin/player-accounts',{method:'POST',body:JSON.stringify(payload)});$('#player-dialog').close();form.reset();syncDivisionControls();await refresh();toast(`Compte ${payload.username} créé dans ${payload.squad}`)}catch(e){$('.form-message',form).textContent=e.message}});
 $('#event-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;const payload=Object.fromEntries(new FormData(form));payload.division=isSupreme()?$('#event-division').value:state.user.division;payload.squad=isSupreme()?$('#event-squad').value:state.user.squad;payload.players=Number(payload.players||12);try{await api('/events',{method:'POST',body:JSON.stringify(payload)});$('#event-dialog').close();form.reset();syncDivisionControls();await refresh();toast(`Opération programmée pour ${payload.squad}`)}catch(e){$('.form-message',form).textContent=e.message}});
 async function refresh(){const boot=await api('/bootstrap');state={...state,...boot,user:boot.user};await loadAdmin();renderAll()}
