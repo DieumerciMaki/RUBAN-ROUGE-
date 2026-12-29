@@ -190,3 +190,12 @@ test('screenshots follow only their original fixture', async t => {
   await sheet(p,1);
   assert.match(await p.inputValue(file),/logo.png$/);
 });
+
+test('invalid attachment type clears the preview', async t => {
+  const p = await portal(t);
+  await view(p,'attendance');
+  await sheet(p,1);
+  await p.setInputFiles('#result-screenshot',{name:'bad.txt',mimeType:'text/plain',buffer:Buffer.from('bad')});
+  assert.equal(await p.inputValue('#result-screenshot'),'');
+  assert.equal(await p.isVisible('#result-preview'),false);
+});
