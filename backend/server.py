@@ -418,7 +418,9 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if not self.require(db,{"admin"}): return
                     return self.json_response(rows(db,"""SELECT w.*,target.display_name target_name,issuer.display_name issued_by_name
                       FROM warnings w JOIN users target ON target.id=w.user_id JOIN users issuer ON issuer.id=w.issued_by
-                      ORDER BY w.status,w.created_at DESC"""))
+                      LEFT JOIN players p ON p.id=target.player_id
+                      WHERE ? OR (target.access_role!='admin' AND p.division=? AND p.squad=?)
+                      ORDER BY w.status,w.created_at DESC""",(is_supreme(user),user["division"],user["squad"])))
                 if p == ["api","account-requests"]:
                     if not is_supreme(user): return self.json_response({"error":"Réservé à MOBUTU."},403)
                     if not self.require(db,{"admin"}): return
@@ -497,6 +499,11 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if not user:return
                     target=int(data.get("user_id",0)); level=data.get("level","warning"); reason=str(data.get("reason","")).strip()
                     if level not in {"reminder","warning","final"} or not reason:return self.json_response({"error":"Membre, niveau et motif requis"},400)
+                    db.execute("BEGIN IMMEDIATE")
+                    if not is_supreme(user) and not db.execute("""SELECT 1 FROM users u JOIN players p ON p.id=u.player_id
+                        WHERE u.id=? AND u.access_role!='admin' AND p.division=? AND p.squad=?""",
+                        (target,user["division"],user["squad"])).fetchone():
+                        return self.json_response({"error":"Impossible de modérer ce compte."},403)
                     if not db.execute("SELECT 1 FROM users WHERE id=?",(target,)).fetchone():return self.json_response({"error":"Membre introuvable"},404)
                     cur=db.execute("INSERT INTO warnings(user_id,issued_by,level,reason) VALUES(?,?,?,?)",(target,user["id"],level,reason));db.commit()
                     return self.json_response({"id":cur.lastrowid,"created":True},201)
@@ -598,6 +605,12 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if user["access_role"]!="admin":return self.json_response({"error":"Réservé à l’administrateur"},403)
                     wid=int(p[2]); status=data.get("status")
                     if status not in {"active","resolved"}:return self.json_response({"error":"Statut invalide"},400)
+                    # Vérifier l’équipe actuelle de la cible, pas celle de l’émetteur.
+                    db.execute("BEGIN IMMEDIATE")
+                    if not is_supreme(user) and not db.execute("""SELECT 1 FROM warnings w JOIN users u ON u.id=w.user_id
+                        JOIN players p ON p.id=u.player_id WHERE w.id=? AND u.access_role!='admin' AND p.division=? AND p.squad=?""",
+                        (wid,user["division"],user["squad"])).fetchone():
+                        return self.json_response({"error":"Impossible de modérer ce compte."},403)
                     updated=db.execute("""UPDATE warnings SET status=?,resolved_at=
                         CASE WHEN ?='resolved' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id=?""",(status,status,wid))
                     if not updated.rowcount:

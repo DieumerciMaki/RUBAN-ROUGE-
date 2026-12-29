@@ -229,6 +229,16 @@ class Reports(unittest.TestCase):
         self.assertEqual(len(self.request("alpha","GET","audit-logs",200)),1)
         self.assertEqual(len(self.request("MOBUTU","GET","audit-logs",200)),2)
 
+    def test_warning_scope(self):
+        with closing(server.connect()) as db:
+            db.execute("UPDATE users SET access_role='admin' WHERE username='alpha'")
+            db.commit()
+        data={"user_id":self.request("MOBUTU","GET","me",200)["id"],"reason":"Confidentiel"}
+        self.request("alpha","POST","warnings",403,data)
+        warning=self.request("MOBUTU","POST","warnings",201,data)
+        self.assertEqual(self.request("alpha","GET","warnings",200),[])
+        self.request("alpha","PUT",f"warnings/{warning['id']}",403,{"status":"resolved"})
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
