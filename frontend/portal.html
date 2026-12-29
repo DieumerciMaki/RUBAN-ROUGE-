@@ -5,6 +5,8 @@
   <meta name="theme-color" content="#070708"><title>Red Ribbon — Command Center</title>
   <link rel="icon" href="/assets/ruban-rouge-logo.png"><link rel="stylesheet" href="/command.css">
   <link rel="stylesheet" href="/login.css">
+  <link rel="stylesheet" href="/form.css">
+  <script defer src="/form.js"></script>
   <script defer src="/command-premium.js"></script>
   <script defer src="/login.js"></script>
 </head>
@@ -81,7 +83,7 @@
         <div class="command-grid"><article class="module"><div class="module-head"><span>PROCHAINES OPÉRATIONS</span><button data-jump="operations">TOUT VOIR →</button></div><div id="command-events"></div></article><article class="module"><div class="module-head"><span>EFFECTIF PRIORITAIRE</span><button data-jump="roster">EFFECTIF →</button></div><div id="command-roster"></div></article></div>
       </section>
 
-      <section class="view" id="view-performance"><div class="view-intro performance-intro"><div><span class="micro">PLAYER / INTELLIGENCE</span><h1>MON CENTRE DE<br><em>PERFORMANCE.</em></h1></div><p>Régularité, impact et progression calculés depuis les rapports de match du capitaine.</p><label class="player-picker admin-only">JOUEUR ANALYSÉ<select id="performance-player"></select></label></div><div id="performance-content"></div></section>
+      <section class="view" id="view-performance"><div class="view-intro performance-intro"><div><span class="micro">PLAYER / INTELLIGENCE</span><h1>MON CENTRE DE<br><em>PERFORMANCE.</em></h1></div><p>Régularité, impact et progression calculés depuis les rapports de match du capitaine.</p><label class="player-picker write-only">JOUEUR ANALYSÉ<select id="performance-player"></select></label></div><div id="performance-content"></div></section>
 
       <section class="view" id="view-roster"><div class="view-intro"><div><span class="micro">UNIT / ROSTER</span><h1>EFFECTIF<br><em>ACTIF.</em></h1></div><p>Les opérateurs enregistrés dans l’organisation Red Ribbon.</p><button class="action write-only" data-open="player-dialog">+ AJOUTER UN MEMBRE</button></div><div class="roster-board" id="roster-board"></div></section>
 

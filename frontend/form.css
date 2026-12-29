@@ -1,0 +1,27 @@
+.rr-form {
+  margin-top: 16px;
+  padding: clamp(14px, 3vw, 26px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.rr-form-head {display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
+.rr-form-head h2 {font:700 14px var(--display); letter-spacing:.12em; margin:0}
+.rr-form-head select {padding:10px 14px; color:var(--text); background:var(--bg); border:1px solid #48484d; font:600 13px var(--body)}
+.rr-form-insight,.rr-form-detail span {font:500 12px/1.7 var(--body); color:#b8b8bf}
+.rr-form-bars {
+  display:flex; gap:6px; overflow-x:auto; padding:4px 0 8px;
+  background:repeating-linear-gradient(to top, transparent 0 29px, #ffffff09 29px 30px) 0 bottom 34px / 100% 91px no-repeat;
+}
+.rr-form-bars button {
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+  min-height:146px; flex:1 0 54px; cursor:pointer; font:600 13px var(--display);
+  padding:4px; border:0; background:none;
+}
+.rr-form-bars button span {
+  width:min(80%, 48px); margin:6px 0; background:#62626f; border-top:2px solid #acacb6;
+}
+.rr-form-bars small {color:#b8b8bf}
+.rr-form-bars button[aria-pressed=true] span,.rr-form-bars button:hover span {background:linear-gradient(var(--r),var(--r2)); border-color:#ff959a}
+.rr-form-bars button[aria-pressed=true] small {color:#ff858b}
+.rr-form-bars button:focus-visible {outline:2px solid white; outline-offset:-2px}
+.rr-form-detail {display:grid; gap:5px; padding:14px; border-left:3px solid var(--r); background:var(--bg); font:600 14px var(--display); overflow-wrap:anywhere}
