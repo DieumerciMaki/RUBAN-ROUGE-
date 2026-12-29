@@ -36,3 +36,13 @@ test('La part des kills utilise seulement les participants de cette rencontre',(
   assert.equal(rows[1].share,2/3);
   assert.equal(rows[1].kd,2);
 });
+
+test('Zéro élimination et classement inconnu ne produisent pas un faux pourcentage',()=>{
+  const row={event_id:1,player_id:1,status:'present',placement:0,kills:0,deaths:0};
+  const [score]=context.scoreboardRows({id:1},{attendance:[row],players:[]});
+  assert.equal(score.name,'Ancien joueur');
+  assert.equal(score.placement,null);
+  assert.equal(score.share,null);
+  assert.equal(score.kd,0);
+  assert.equal(row.placement,0);
+});
