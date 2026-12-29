@@ -168,7 +168,10 @@ function enhanceMatch() {
   board.oninput = null;
   const save = $('#save-attendance');
   save.removeAttribute('title');
-  if (!cards.length) return bar.remove();
+  if (!cards.length) {
+    save.disabled = true;
+    return bar.remove();
+  }
   const field = (card, key) => $('[data-field="' + key + '"]', card);
   const played = card => ['present','late'].includes(field(card,'status').value);
   const totals = document.createElement('output');
@@ -190,7 +193,8 @@ function enhanceMatch() {
       });
       warning.textContent = invalid.length
         ? 'Vérifie les présences et les nombres entiers positifs ou nuls des lignes signalées.' : '';
-      save.disabled = !!invalid.length;
+      if (!active.length && !invalid.length) warning.textContent = 'Indique au moins un joueur présent ou en retard.';
+      save.disabled = !!invalid.length || !active.length;
       save.title = warning.textContent;
     }
     const sum = key => active.reduce((n, card) => n + Number(field(card,key).value), 0);
