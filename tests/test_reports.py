@@ -266,6 +266,12 @@ class Reports(unittest.TestCase):
             self.assertEqual(int(cookie["max-age"]),server.SESSION_HOURS*3600)
             self.assertNotIn("password_hash",json.load(response))
 
+    def test_logout_session(self):
+        self.request("alpha","POST","auth/logout",200)
+        self.request("alpha","GET","me",401)
+        self.request("alpha","POST","auth/logout",200)
+        self.assertEqual(self.request("MOBUTU","GET","me",200)["username"],"MOBUTU")
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
