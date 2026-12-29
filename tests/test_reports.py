@@ -286,6 +286,16 @@ class Reports(unittest.TestCase):
                 self.request("","GET",route,401)
         self.request("","GET","public",200)
 
+    def test_member_permissions(self):
+        path=self.operation()
+        with closing(server.connect()) as db:
+            db.execute("UPDATE users SET access_role='member' WHERE username='alpha'")
+            db.commit()
+        self.submit(path,403)
+        self.request("alpha","DELETE",path,403)
+        self.request("alpha","POST","events",403,{"name":"Inédit","date":"2027-05-04"})
+        self.assertEqual(len(self.request("alpha","GET","events",200)),1)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
