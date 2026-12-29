@@ -43,7 +43,17 @@ async function enter(){
 async function boot(){try{state.user=await api('/me');await enter()}catch{$('#gate').hidden=false;$('#shell').hidden=true}}
 
 $('#logout').addEventListener('click',async()=>{try{await api('/auth/logout',{method:'POST'})}finally{location.reload()}});
-function navigate(view){if(!$('#view-'+view))return;$$('.view').forEach(el=>el.classList.toggle('active',el.id==='view-'+view));$$('.nav-command').forEach(el=>el.classList.toggle('active',el.dataset.view===view));$('#view-title').textContent=titles[view];toggleRail(false);if(view==='performance')renderPerformance();if(view==='attendance')renderAttendance();if(view==='recruitment')renderRecruitment();if(view==='administration')renderAdmin()}
+function navigate(view){if(!$('#view-'+view))return;$$('.view').forEach(el=>el.classList.toggle('active',el.id==='view-'+view));$$('.nav-command').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
+  for(const link of $('.nav-command')){
+    if(link.dataset.view===view)link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+  const title=$('#view-title');
+  title.textContent=titles[view];
+  title.tabIndex=-1;
+  title.focus({preventScroll:true});
+  document.title=titles[view]+' · Red Ribbon';
+  toggleRail(false);if(view==='performance')renderPerformance();if(view==='attendance')renderAttendance();if(view==='recruitment')renderRecruitment();if(view==='administration')renderAdmin()}
 $$('.nav-command').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.view)));$$('[data-jump]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.jump)));
 function toggleRail(open){
   $('#rail').classList.toggle('open',open);
