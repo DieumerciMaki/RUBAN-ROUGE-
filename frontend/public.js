@@ -93,13 +93,22 @@ function initials(name){return name.replace(/\s*R><R\s*$/i,'').split(/\s+/).map(
 const searchable=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const search=$('#roster-search');
 search.addEventListener('input',()=>renderPeople($('.tabs .active').dataset.tab));
+const squadFilter=$('#squad-filter');
+squadFilter.onchange=()=>renderPeople($('.tabs .active').dataset.tab);
 function renderPeople(tab){
   const roster=tab==='staff'?OFFICIAL_STAFF:publicData.people.filter(person=>category(person)===tab);
   const query=searchable(search.value.trim());
   $('.roster-search').hidden=tab==='staff'||!roster.length;
+  const squads=[...new Set(roster.map(p=>p.squad).filter(Boolean))].sort();
+  const previous=squadFilter.value;
+  squadFilter.replaceChildren(new Option('Toutes les équipes',''),...squads.map(name=>new Option(name,name)));
+  if(squads.includes(previous))squadFilter.value=previous;
+  squadFilter.hidden=squads.length<2;
+  $('.roster-controls').hidden=tab==='staff'||!roster.length||squadFilter.hidden;
   // Chaque mot peut correspondre à un champ différent de la même fiche.
   const tokens=query.split(/\s+/);
   const people=roster.filter(p=>{
+    if(squadFilter.value && p.squad!==squadFilter.value)return false;
     const profile=searchable([p.pseudo,p.squad,p.role,p.nat].join(' '));
     return tokens.every(word=>profile.includes(word));
   });
@@ -116,6 +125,7 @@ function renderPeople(tab){
 const tabs=$$('.tabs button');
 function activateRoster(tab){
   search.value="";
+  squadFilter.value="";
   tabs.forEach(item=>{
     const active=item===tab;
     item.classList.toggle('active',active);
