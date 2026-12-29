@@ -103,7 +103,7 @@ function foldCalendarLine(line) {
   return folded;
 }
 
-function operationCalendar(events) {
+function operationCalendar(events, reminder = 0) {
   // Conserver une date flottante, sans forcer UTC sur les horaires de l'équipe.
   const escape = value => String(value).replace(/[\\;,]/g,'\\$&').replace(/[\r\n]+/g,'\\n');
   return [
@@ -114,13 +114,17 @@ function operationCalendar(events) {
     'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z'),
     'DTSTART:' + event.date.replace(/-/g,'') + 'T' + event.time.slice(0,5).replace(':','') + '00',
     'SUMMARY:' + escape(event.squad + ' · ' + event.name),
+    ...([15,30,60].includes(reminder) ? [
+      'BEGIN:VALARM','TRIGGER:-PT' + reminder + 'M','ACTION:DISPLAY',
+      'DESCRIPTION:' + escape(event.name),'END:VALARM'
+    ] : []),
     'END:VEVENT']),
     'END:VCALENDAR',''
   ].map(foldCalendarLine).join('\r\n');
 }
 
-function downloadOperations(events) {
-  const calendar = operationCalendar(events);
+function downloadOperations(events, minutes) {
+  const calendar = operationCalendar(events, Number(minutes));
   const link = document.createElement('a');
   link.download = events.length === 1 ? 'rr-' + events[0].id + '.ics' : 'planning-rr.ics';
   link.href = URL.createObjectURL(new Blob([calendar],{type:'text/calendar;charset=utf-8'}));
@@ -135,6 +139,10 @@ function enhanceOperations() {
   const search = toolSearch(bar, 'Rechercher une opération ou une équipe');
   const byId = new Map(state.events.map(event => [String(event.id),event]));
   const eventOf = row => byId.get($('[data-event-detail]',row).dataset.eventDetail);
+  const reminder = toolSelect(bar,'Rappel calendrier', {
+    0:'Sans rappel', 15:'Rappel · 15 min', 30:'Rappel · 30 min', 60:'Rappel · 1 h'
+  });
+  reminder.hidden = !state.events.some(e => new Date(e.date + 'T' + e.time) >= Date.now());
   for (const row of rows) {
     const event = eventOf(row);
     const actions = document.createElement('div');
@@ -145,7 +153,7 @@ function enhanceOperations() {
       const calendar = document.createElement('button');
       calendar.className = 'rr-tool';
       calendar.textContent = 'Ajouter à mon calendrier (.ics)';
-      calendar.onclick = () => downloadOperations([event]);
+      calendar.onclick = () => downloadOperations([event], reminder.value);
       actions.append(calendar);
     }
     if (canWrite() && !event.report_submitted_at) {
@@ -173,7 +181,7 @@ function enhanceOperations() {
   const upcoming = () => rows.filter(row => !row.hidden && starts(row) >= Date.now()).map(eventOf);
   exportPlan.onclick = () => {
     const events = upcoming();
-    if (events.length) downloadOperations(events);
+    if (events.length) downloadOperations(events, reminder.value);
   };
   const update = toolFilter(search, rows, () => {
     const count = upcoming().length;
