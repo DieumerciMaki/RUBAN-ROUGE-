@@ -163,6 +163,18 @@ function browseCapture(delta){
   const index=list.indexOf(currentCapture);
   if(list.length)list[(index+delta+list.length)%list.length].click();
 }
+let swipeStart;
+viewer.addEventListener('touchstart',e=>{
+  swipeStart=e.touches.length===1?e.touches[0]:null;
+},{passive:true});
+viewer.addEventListener('touchend',e=>{
+  const start=swipeStart;
+  swipeStart=null;
+  if(!start||e.touches.length||window.visualViewport?.scale>1)return;
+  const end=e.changedTouches[0];
+  const dx=end.clientX-start.clientX;
+  if(Math.abs(dx)>55&&Math.abs(dx)>2*Math.abs(end.clientY-start.clientY))browseCapture(dx<0?1:-1);
+},{passive:true});
 $('#capture-prev').onclick=()=>browseCapture(-1);
 $('#capture-next').onclick=()=>browseCapture(1);
 viewer.addEventListener('keydown',event=>{
