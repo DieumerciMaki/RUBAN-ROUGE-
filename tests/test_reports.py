@@ -206,6 +206,17 @@ class Reports(unittest.TestCase):
         self.assertEqual(latest["action"],"player.deleted")
         self.assertNotIn("private-id",str(latest))
 
+    def test_team_admin_scope(self):
+        with closing(server.connect()) as db:
+            db.execute("UPDATE users SET access_role='admin' WHERE username='alpha'")
+            db.commit()
+        self.request("MOBUTU","POST","admin/player-accounts",201,{"pseudo":"Beta","uid":"2",
+            "username":"bravo","password":"fixture-only"})
+        users=self.request("alpha","GET","users",200)
+        self.assertEqual([u["username"] for u in users],["alpha"])
+        other=next(u for u in self.request("MOBUTU","GET","users",200) if u["username"]=="bravo")
+        self.request("alpha","PUT",f"users/{other['id']}",403,{"access_role":"vice_captain"})
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

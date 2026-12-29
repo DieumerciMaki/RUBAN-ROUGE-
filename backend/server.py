@@ -411,7 +411,9 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if not self.require(db,{"admin"}): return
                     return self.json_response(rows(db,"""SELECT u.id,u.username,u.display_name,u.access_role,u.player_id,u.created_at,
                       COALESCE(p.division,'MJ') division,COALESCE(p.squad,'TEAM APEX') squad
-                      FROM users u LEFT JOIN players p ON p.id=u.player_id ORDER BY u.created_at DESC"""))
+                      FROM users u LEFT JOIN players p ON p.id=u.player_id
+                      WHERE ? OR (p.division=? AND p.squad=? AND u.username!='MOBUTU')
+                      ORDER BY u.created_at DESC""",(is_supreme(user),user["division"],user["squad"])))
                 if p == ["api","warnings"]:
                     if not self.require(db,{"admin"}): return
                     return self.json_response(rows(db,"""SELECT w.*,target.display_name target_name,issuer.display_name issued_by_name
@@ -572,7 +574,13 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if not self.require(db,{"admin"}):return
                     role=data.get("access_role"); uid=int(p[2])
                     if role not in ROLES:return self.json_response({"error":"Rôle invalide"},400)
-                    target=db.execute("SELECT username,access_role FROM users WHERE id=?",(uid,)).fetchone()
+                    # Revalider l’équipe de la cible sous le verrou d’écriture.
+                    db.execute("BEGIN IMMEDIATE")
+                    target=db.execute("""SELECT u.username,u.access_role,p.division,p.squad
+                                         FROM users u LEFT JOIN players p ON p.id=u.player_id
+                                         WHERE u.id=?""",(uid,)).fetchone()
+                    if target and not is_supreme(user) and (target["division"],target["squad"])!=(user["division"],user["squad"]):
+                        return self.json_response({"error":"Compte hors équipe."},403)
                     if not target:return self.json_response({"error":"Compte introuvable"},404)
                     # Seul MOBUTU peut modifier les droits des autres administrateurs.
                     if not is_supreme(user) and ("admin" in (role,target["access_role"]) or target["username"].upper()=="MOBUTU"):
