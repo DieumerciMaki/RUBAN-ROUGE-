@@ -250,3 +250,9 @@ test('match history opens the corresponding scoreboard', async t => {
   await p.keyboard.press('Escape');
   assert.equal(await p.isVisible('#event-stats-dialog'),false);
 });
+
+test('captain cannot publish internal results', async t => {
+  const p = await portal(t,'vice_captain','Alpha');
+  await p.evaluate(()=>showEventStats(3));
+  assert.equal(await p.locator('[data-publish-event]').count(),0);
+});
