@@ -68,8 +68,11 @@ function renderRecentForm(root, player, state) {
       button.addEventListener('click', () => selectGame(i));
     });
     selectGame(selected);
-    // Keep the newest match in view without moving the page.
-    bars.scrollLeft = bars.scrollWidth;
+    // Ajuster uniquement le défilement horizontal du graphique.
+    // Le match consulté peut être plus ancien que la dernière barre visible.
+    const focusBar=bars.children[selected];
+    const delta=focusBar.getBoundingClientRect().left-bars.getBoundingClientRect().left;
+    bars.scrollLeft+=delta-(bars.clientWidth-focusBar.offsetWidth)/2;
   }
   metric.addEventListener('change', draw);
   draw();
