@@ -80,9 +80,14 @@
       <div class="public-results-grid" id="public-results"><section class="result-lane"><header><div><span>DIVISION 01</span><h3>MULTIJOUEUR</h3></div><b>MJ</b></header><div class="public-result-empty"><strong>Palmarès MJ en construction.</strong><span>Les prochains rapports officiels apparaîtront ici.</span></div></section><section class="result-lane br"><header><div><span>DIVISION 02</span><h3>BATTLE ROYALE</h3></div><b>BR</b></header><div class="public-result-empty"><strong>Palmarès BR en construction.</strong><span>Les prochains rapports officiels apparaîtront ici.</span></div></section></div>
     </section>
 
+  <dialog id="capture-viewer" aria-label="Capture du résultat">
+    <form method="dialog"><button autofocus>Fermer ×</button></form>
+    <img alt="">
+  </dialog>
     <section class="section roster" id="effectif">
       <div class="section-number">05 / EFFECTIF</div>
       <div class="roster-head reveal"><div><span class="kicker">VISAGES DU RUBAN</span><h2>NOTRE <em>ÉQUIPE.</em></h2></div><div class="tabs" role="tablist" aria-label="Effectif"><button class="active" data-tab="staff">Direction</button><button data-tab="br">BR spécial</button><button data-tab="mp">MJ</button></div></div>
+      <label class="roster-search" hidden>Rechercher dans l’effectif<input type="search" id="roster-search" placeholder="Pseudo, équipe ou rôle"><output for="roster-search" aria-live="polite"></output></label>
       <div class="people-grid" id="people-grid" role="tabpanel" tabindex="0"><div class="loading-card">Chargement de l’effectif…</div></div>
     </section>
 
@@ -127,8 +132,3 @@
   <footer><div class="footer-brand"><img class="footer-logo" src="/assets/ruban-rouge-logo.webp" alt="Logo Red Ribbon"><div><b>RUBAN ROUGE</b><small>R&gt;&lt;R · CALL OF DUTY: MOBILE</small></div></div><div class="footer-links"><a href="#divisions">Divisions</a><a href="#recrutement">Recrutement</a><a href="/portal">Espace membre</a></div><p>© <span id="year"></span> Ruban Rouge. Structure indépendante, non affiliée à Activision.</p></footer>
 </body>
 </html>
-      <label class="roster-search" hidden>Rechercher dans l’effectif<input type="search" id="roster-search" placeholder="Pseudo, équipe ou rôle"><output aria-live="polite"></output></label>
-  <dialog id="capture-viewer" aria-label="Capture du résultat">
-    <form method="dialog"><button autofocus>Fermer ×</button></form>
-    <img alt="">
-  </dialog>

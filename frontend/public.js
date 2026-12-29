@@ -75,7 +75,7 @@ function renderPeople(tab){
   const query=searchable(search.value.trim());
   $('.roster-search').hidden=tab==='staff'||!roster.length;
   const people=roster.filter(p=>searchable([p.pseudo,p.squad,p.role].join(' ')).includes(query));
-  $('.roster-search output').textContent=people.length+' / '+roster.length;
+  $('.roster-search output').textContent=people.length+' sur '+roster.length+' profil'+(roster.length>1?'s':'');
   if(!people.length&&query){
     $('#people-grid').textContent='Aucun joueur trouvé. Essaie un autre pseudo ou rôle.';
     return;
