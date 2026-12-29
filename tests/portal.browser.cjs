@@ -128,3 +128,10 @@ test('WhatsApp links exclude Discord handles', async t => {
   assert.equal(await links.count(),1);
   assert.equal(await links.first().getAttribute('href'),'https://wa.me/12025550142');
 });
+
+test('failed application updates restore the prior status', async t => {
+  const p = await portal(t);
+  await view(p,'recruitment');
+  await p.selectOption('[data-recruit="1"]','accepted');
+  await p.waitForFunction(()=>document.querySelector('[data-recruit="1"]').value==='pending');
+});
