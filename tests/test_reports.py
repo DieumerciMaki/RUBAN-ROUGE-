@@ -46,6 +46,23 @@ class Reports(unittest.TestCase):
             conn.request("GET", path, headers={"Cookie": "rr_session=" + user})
             return conn.getresponse().status
 
+    def operation(self, **changes):
+        data = {"name": "Match", "date": "2026-01-01", **changes}
+        event = self.request("alpha", "POST", "events", 201, data)
+        return f"events/{event['id']}"
+
+    def submit(self, path, status=200, **score):
+        record = {"player_id": self.player, "status": "present", **score}
+        return self.request("alpha", "PUT", path + "/attendance", status,
+                            {"result_title": "Match", "records": [record]})
+
+    def test_delete_only_unlocked(self):
+        self.request("alpha", "DELETE", self.operation(), 200)
+        path = self.operation()
+        self.submit(path)
+        self.request("alpha", "DELETE", path, 409)
+        self.assertEqual(len(self.request("alpha", "GET", "events", 200)), 1)
+
     def test_publication_requires_separate_admin_action(self):
         event = self.request("alpha", "POST", "events", 201,
                              {"name": "Finale", "date": "2026-01-01", "squad": "TEAM APEX"})

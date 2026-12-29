@@ -595,7 +595,12 @@ class AppHandler(SimpleHTTPRequestHandler):
                     eid=int(p[2]);event=db.execute("SELECT division,squad FROM events WHERE id=?",(eid,)).fetchone()
                     if not event:return self.json_response({"error":"Opération introuvable"},404)
                     if not is_supreme(user) and (event["division"]!=user["division"] or event["squad"]!=user["squad"]):return self.json_response({"error":"Cette opération appartient à une autre équipe."},403)
-                    db.execute("DELETE FROM events WHERE id=?",(eid,));db.commit();return self.json_response({"deleted":eid})
+                    deleted = db.execute("DELETE FROM events WHERE id=? AND report_submitted_at IS NULL",(eid,))
+                    if not deleted.rowcount:
+                        return self.json_response({"error":"Une opération verrouillée doit rester dans les archives."},409)
+                    audit(db,user,"event.deleted","event",eid,event["squad"])
+                    db.commit()
+                    return self.json_response({"deleted":eid})
             return self.json_response({"error":"Route introuvable"},404)
         except Exception as exc:return self.json_response({"error":str(exc)},400)
 
