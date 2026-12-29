@@ -2,14 +2,15 @@ function renderRecentForm(root, player, state) {
   root.replaceChildren();
   if (!player) return;
   const events = new Map(state.events.map(event => [Number(event.id), event]));
-  const games = state.attendance
+  const recent = state.attendance
     .filter(row => Number(row.player_id) === Number(player.id) && ['present', 'late'].includes(row.status))
     .map(row => ({...row, event: events.get(Number(row.event_id))}))
     .filter(row => row.event?.report_submitted_at && row.event.division === player.division)
     .sort((a, b) => (a.event.date + a.event.time).localeCompare(b.event.date + b.event.time)
       || a.event.id - b.event.id)
     .slice(-10);
-  if (!games.length) return;
+  if (!recent.length) return;
+  let games = recent;
 
   function add(parent, tag, cls, text) {
     const el = document.createElement(tag);
@@ -26,9 +27,22 @@ function renderRecentForm(root, player, state) {
   const panel = add(root, 'article', 'rr-form');
   const head = add(panel, 'header', 'rr-form-head');
   add(head, 'h2', '', 'FORME RÉCENTE');
-  const metric = add(head, 'select', '');
+  const controls = add(head, 'div', 'rr-form-controls');
+  const metric = add(controls, 'select', '');
   metric.setAttribute('aria-label', 'Statistique à comparer');
   for (const [field, label] of metrics) add(metric, 'option', '', label).value = field;
+  if (recent.length > 5) {
+    const period = add(controls, 'select', '');
+    period.setAttribute('aria-label', 'Période de comparaison');
+    for (const size of [10, 5]) add(period, 'option', '', size + ' matchs').value = size;
+    period.addEventListener('change', () => {
+      // Conserver le match consulté tant qu’il appartient à la période choisie.
+      const current = games[selected];
+      games = recent.slice(-Number(period.value));
+      selected = games.includes(current) ? games.indexOf(current) : games.length - 1;
+      draw();
+    });
+  }
   const insight = add(panel, 'p', 'rr-form-insight');
   insight.setAttribute('aria-live', 'polite');
   const bars = add(panel, 'div', 'rr-form-bars');
