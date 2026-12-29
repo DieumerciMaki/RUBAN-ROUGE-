@@ -34,3 +34,14 @@ test('Seuls les matchs joués et validés de cette équipe sont retenus',()=>{
   assert.equal(bars.children.length,1);
   assert.match(bars.children[0].attrs['aria-label'],/Tour 4, Éliminations, 5/);
 });
+
+test('La sélection reste stable sur les deux fenêtres de matchs',()=>{
+  const {period,bars,detail}=chart(Array.from({length:12},()=>({})));
+  assert.equal(bars.children.length,10);
+  bars.children[0].click();
+  period.value='5'; period.change();
+  assert.match(detail.children[0].textContent,/Tour 11/);
+  bars.children[0].click();
+  period.value='10'; period.change();
+  assert.match(detail.children[0].textContent,/Tour 7/);
+});
