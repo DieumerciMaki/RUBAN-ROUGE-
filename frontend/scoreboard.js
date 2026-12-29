@@ -45,6 +45,7 @@ function renderScoreboard(root, event, state) {
     ['kd', 'K/D', n => n.toFixed(2)],
     ['kda','KDA', n => n.toFixed(2)],
     ['share', 'Part des kills', n => percent.format(n)],
+    ['won','Victoire', won => won ? 'Oui' : '—'],
     ...(event.division === 'BR'
       ? [['placement', 'Place'], ['damage', 'Dégâts'], ['revives', 'Sauvetages'], ['survival_seconds', 'Survie', duration]]
       : [['objective_score', 'Objectif']])
