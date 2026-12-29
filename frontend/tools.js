@@ -166,6 +166,7 @@ function enhanceMatch() {
   const cards = $$('.attendance-card', board);
   // Une nouvelle feuille remplace les cartes précédentes et leur récapitulatif.
   board.oninput = null;
+  board.onchange = null;
   const save = $('#save-attendance');
   save.removeAttribute('title');
   if (!cards.length) {
@@ -224,10 +225,11 @@ function enhanceMatch() {
   board.onchange = refilter;
   if (!field(cards[0],'status').disabled) {
     const fill = document.createElement('button');
-    fill.textContent = 'Marquer les non renseignés présents';
+    fill.textContent = 'Présents · non renseignés visibles';
     fill.onclick = () => {
       // Les absences et retards déjà renseignés restent prioritaires.
       for (const card of cards) {
+        if (card.hidden) continue;
         const status = field(card,'status');
         if (status.value === 'unknown') status.value = 'present';
       }
