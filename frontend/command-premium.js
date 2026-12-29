@@ -8,7 +8,9 @@ const roleLabel={admin:'ADMINISTRATEUR',vice_captain:'CAPITAINE',member:'JOUEUR'
 const statusLabel={present:'PRÉSENT',late:'RETARD',absent:'ABSENT',unknown:'NON RENSEIGNÉ'};
 
 async function api(path,options={}){const response=await fetch('/api'+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||`Erreur ${response.status}`);return data}
-function toast(message,error=false){const el=$('#toast');el.textContent=message;el.style.borderColor=error?'#ff737b':'#f02b35';el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2800)}
+// Un ancien délai ne doit pas effacer le message suivant.
+let toastTimer;
+function toast(message,error=false){const el=$('#toast');el.textContent=message;el.style.borderColor=error?'#ff737b':'#f02b35';el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),error?6500:3800)}
 function formatDate(value,short=false){if(!value)return '—';return new Intl.DateTimeFormat('fr-FR',short?{day:'2-digit',month:'short'}:{day:'2-digit',month:'long',year:'numeric'}).format(new Date(value+'T12:00:00'))}
 function formatDuration(seconds){const n=Number(seconds||0);return n?`${Math.floor(n/60)}m ${n%60}s`:'0m'}
 function canWrite(){return ['admin','vice_captain'].includes(state.user?.access_role)}
