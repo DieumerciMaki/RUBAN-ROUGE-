@@ -657,11 +657,16 @@ class AppHandler(SimpleHTTPRequestHandler):
                 user=self.require(db,{"admin","vice_captain"});
                 if not user:return
                 if len(p)==3 and p[1]=="players":
+                    db.execute("BEGIN IMMEDIATE")
                     pid=int(p[2]); player=db.execute("SELECT division,squad FROM players WHERE id=?",(pid,)).fetchone()
                     if not player:return self.json_response({"error":"Joueur introuvable"},404)
                     if not is_supreme(user) and (player["division"]!=user["division"] or player["squad"]!=user["squad"]):return self.json_response({"error":"Ce joueur appartient à une autre équipe."},403)
                     linked=db.execute("SELECT 1 FROM users WHERE player_id=?",(pid,)).fetchone()
                     if linked:return self.json_response({"error":"Un compte lié ne peut pas être supprimé"},403)
+                    # La suppression en cascade effacerait aussi les statistiques publiées.
+                    if db.execute("""SELECT 1 FROM attendance a JOIN events e ON a.event_id=e.id
+                                     WHERE a.player_id=? AND e.report_submitted_at IS NOT NULL""",(pid,)).fetchone():
+                        return self.json_response({"error":"Joueur lié à un rapport verrouillé."},409)
                     db.execute("DELETE FROM players WHERE id=?",(pid,));db.commit();return self.json_response({"deleted":pid})
                 if len(p)==3 and p[1]=="events":
                     eid=int(p[2]);event=db.execute("SELECT division,squad FROM events WHERE id=?",(eid,)).fetchone()

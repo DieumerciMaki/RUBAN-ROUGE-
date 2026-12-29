@@ -80,6 +80,11 @@ class Reports(unittest.TestCase):
                 "records":[{"player_id":self.player,"status":"present"}]})
         self.submit(path)
 
+    def test_retain_history(self):
+        player = self.request("alpha","POST","players",201,{"pseudo":"Test","uid":"two"})
+        self.submit(self.operation(),player_id=player["id"])
+        self.request("alpha","DELETE",f"players/{player['id']}",409)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
