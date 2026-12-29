@@ -18,7 +18,7 @@ function toolSearch(bar, label) {
   return search;
 }
 
-function toolFilter(search, rows, apply) {
+function toolFilter(search, rows, apply, include = () => true) {
   const count = document.createElement('output');
   search.parentElement.append(count);
   const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -26,7 +26,7 @@ function toolFilter(search, rows, apply) {
     const needle = normalize(search.value.trim());
     let matches = 0;
     for (const row of rows) {
-      row.hidden = !normalize(row.textContent).includes(needle);
+      row.hidden = !include(row) || !normalize(row.textContent).includes(needle);
       if (!row.hidden) matches++;
     }
     count.textContent = matches ? matches + ' / ' + rows.length : 'Aucun résultat';
@@ -92,6 +92,18 @@ function enhanceOperations() {
   const rows = $('.operation-result', board);
   if (!rows.length) return bar.remove();
   const search = toolSearch(bar, 'Rechercher une opération ou une équipe');
-  toolFilter(search, rows);
+  const byId = new Map(state.events.map(event => [String(event.id),event]));
+  const eventOf = row => byId.get($('[data-event-detail]',row).dataset.eventDetail);
+  const filter = toolSelect(bar, 'État du rapport', {
+    all: 'Tous les rapports', open: 'À remplir', sent: 'Internes', public: 'Publiés'
+  });
+  const update = toolFilter(search, rows, null, row => {
+    const event = eventOf(row);
+    if (filter.value === 'open') return !event.report_submitted_at;
+    if (filter.value === 'sent') return event.report_submitted_at && !event.is_published;
+    if (filter.value === 'public') return event.is_published;
+    return true;
+  });
+  filter.onchange = update;
 }
 function enhanceMatch() {}
