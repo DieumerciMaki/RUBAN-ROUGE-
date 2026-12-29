@@ -162,6 +162,7 @@ function renderScoreboard(root, event, state) {
       const text = add(feedback, 'textarea');
       text.setAttribute('aria-label', 'Résumé du match');
       text.readOnly = true;
+      text.rows = Math.min(9,summary.split('\n').length+1);
       text.value = summary;
       text.focus();
       text.select();

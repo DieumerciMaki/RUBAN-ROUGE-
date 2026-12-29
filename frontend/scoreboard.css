@@ -7,6 +7,7 @@
 .rr-score [aria-sort=descending] button::after { content: ' ↓' }
 .rr-score [aria-sort=ascending] button::after { content: ' ↑' }
 .rr-score [role=status]:not(:empty) { margin-bottom: 12px; color: #ccc }
+.rr-score textarea {display:block;width:100%;margin-top:8px;background:#111115;color:#f3f3f3;border:1px solid #64646d;padding:10px;resize:vertical;line-height:1.6}
 .rr-score-scroll { overflow: auto; max-height: 36vh; border: 1px solid #303035 }
 .rr-score table { width: 100%; border-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap }
 .rr-score th, .rr-score td { text-align: right; padding: 11px 9px; background: #111115; border-bottom: 1px solid #26262c }
