@@ -87,6 +87,24 @@ function enhanceRoster() {
   });
 }
 
+function downloadOperation(event) {
+  // Conserver une date flottante, sans forcer UTC sur les horaires de l'équipe.
+  const escape = value => String(value).replace(/[\\;,]/g,'\\function enhanceOperations() {').replace(/[\r\n]+/g,'\\n');
+  const calendar = [
+    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Red Ribbon//Operations//FR','BEGIN:VEVENT',
+    'UID:operation-' + event.id + '@red-ribbon.local',
+    'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z'),
+    'DTSTART:' + event.date.replace(/-/g,'') + 'T' + event.time.slice(0,5).replace(':','') + '00',
+    'SUMMARY:' + escape(event.squad + ' · ' + event.name),
+    'END:VEVENT','END:VCALENDAR',''
+  ].join('\r\n');
+  const link = document.createElement('a');
+  link.download = 'rr-' + event.id + '.ics';
+  link.href = URL.createObjectURL(new Blob([calendar],{type:'text/calendar;charset=utf-8'}));
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+
 function enhanceOperations() {
   const board = $('#ops-board'), bar = toolBar(board);
   const rows = $('.operation-result', board);
@@ -99,6 +117,14 @@ function enhanceOperations() {
     const actions = document.createElement('div');
     actions.className = 'rr-op-links';
     row.append(actions);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(event.date) && /^\d{2}:\d{2}$/.test(event.time)
+        && new Date(event.date + 'T' + event.time) >= new Date()) {
+      const calendar = document.createElement('button');
+      calendar.className = 'rr-tool';
+      calendar.textContent = 'Ajouter à mon calendrier (.ics)';
+      calendar.onclick = () => downloadOperation(event);
+      actions.append(calendar);
+    }
     if (canWrite() && !event.report_submitted_at) {
       const report = document.createElement('button');
       report.className = 'rr-tool';
