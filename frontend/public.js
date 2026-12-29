@@ -42,6 +42,7 @@ const revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{i
 $$('.reveal').forEach(element=>revealObserver.observe(element));
 
 let publicData={people:[],events:[],results:[]};
+let rosterUnavailable=false;
 const OFFICIAL_STAFF=[{pseudo:'MOBUTU R><R',role:'ADMIN SUPRÊME',nat:'',color:'#f02b35',is_admin:true}];
 async function loadPublicData(){
   // Une panne du flux ne doit pas obliger à recharger toute la page.
@@ -54,11 +55,16 @@ async function loadPublicData(){
     const response=await fetch('/api/public',{signal:controller.signal});
     if(!response.ok)throw new Error('Service indisponible');
     publicData=await response.json();
+    if(!Array.isArray(publicData.people)||!Array.isArray(publicData.events))throw new Error('Flux incomplet');
+    rosterUnavailable=false;
     // Une sélection faite pendant le chargement reste prioritaire.
     renderPeople($('.tabs .active').dataset.tab);renderEvents();renderResults();
     alert.hidden=true;
   }catch(error){
     alert.hidden=false;
+    publicData={people:[],events:[],results:[]};
+    rosterUnavailable=true;
+    renderPeople($('.tabs .active').dataset.tab);
     $('#event-list').textContent='Calendrier indisponible pour le moment.';
     for(const lane of $$('.public-result-empty'))lane.textContent='Résultats indisponibles pour le moment.';
   }finally{
@@ -122,6 +128,15 @@ function renderPeople(tab){
   const sortKey=rosterOrder.value;
   if(sortKey)people.sort((a,b)=>String(a[sortKey]||'').localeCompare(b[sortKey]||'','fr',{numeric:true}));
   $('.roster-search output').textContent=people.length+' sur '+roster.length+' profil'+(roster.length>1?'s':'');
+  if(rosterUnavailable&&tab!=='staff'){
+    const grid=$('#people-grid');
+    grid.textContent='Effectif indisponible. ';
+    const retry=document.createElement('button');
+    retry.type='button';retry.textContent='Réessayer';
+    retry.onclick=()=>{retry.disabled=true;loadPublicData()};
+    grid.append(retry);
+    return;
+  }
   if(!people.length&&roster.length){
     $('#people-grid').textContent='Aucun joueur trouvé. Essaie un autre pseudo, pays ou rôle.';
     return;
