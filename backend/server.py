@@ -166,6 +166,11 @@ def init_database():
             db.execute("UPDATE events SET division='BR' WHERE division='MJ' AND (UPPER(name) LIKE '% BR %' OR UPPER(name) LIKE 'BR %' OR UPPER(name) LIKE '% BR' OR UPPER(notes) LIKE '% BR %')")
         if "squad" not in event_columns or "division" not in event_columns:
             db.execute("UPDATE events SET squad='ÉQUIPE SPÉCIALE BR' WHERE division='BR'")
+        # Les statistiques consultent les présences par joueur, à l’inverse de la clé primaire.
+        db.execute("CREATE INDEX IF NOT EXISTS attendance_player_status ON attendance(player_id,status,event_id)")
+        db.execute("CREATE INDEX IF NOT EXISTS events_team_date ON events(division,squad,date,time)")
+        db.execute("""CREATE INDEX IF NOT EXISTS events_official ON events(division,report_submitted_at DESC,id DESC)
+                    WHERE is_published=1 AND report_submitted_at IS NOT NULL""")
         user_columns = {row[1] for row in db.execute("PRAGMA table_info(users)")}
         if "approved" not in user_columns:
             db.execute("ALTER TABLE users ADD COLUMN approved INTEGER NOT NULL DEFAULT 0 CHECK(approved IN (0,1))")

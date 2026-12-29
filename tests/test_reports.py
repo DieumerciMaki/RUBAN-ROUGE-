@@ -142,6 +142,12 @@ class Reports(unittest.TestCase):
             count = db.execute("SELECT COUNT(*) FROM audit_logs WHERE action='result.published'").fetchone()[0]
             self.assertEqual(count, 1)
 
+    def test_player_metrics_have_an_index_after_upgrade(self):
+        server.init_database()
+        with closing(server.connect()) as db:
+            plan = db.execute("EXPLAIN QUERY PLAN SELECT SUM(kills) FROM attendance WHERE player_id=?", (self.player,))
+            self.assertTrue(any("attendance_player_status" in row[3] for row in plan))
+
     def test_publication_requires_separate_admin_action(self):
         event = self.request("alpha", "POST", "events", 201,
                              {"name": "Finale", "date": "2026-01-01", "squad": "TEAM APEX"})
