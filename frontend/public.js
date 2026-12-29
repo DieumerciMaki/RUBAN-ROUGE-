@@ -194,6 +194,14 @@ function suggestRoles(){
 }
 division.addEventListener('change',suggestRoles);
 $('#recruit-form').addEventListener('reset',()=>queueMicrotask(suggestRoles));
+const message=$('#recruit-form textarea[name="message"]');
+function showSpace(){
+  const remaining=message.maxLength-message.value.length;
+  $('#message-room').textContent=remaining+' / '+message.maxLength+' caractères restants';
+}
+message.addEventListener('input',showSpace);
+message.form.addEventListener('reset',()=>queueMicrotask(showSpace));
+showSpace();
 $$('[data-division]').forEach(link=>link.addEventListener('click',()=>{
   division.value=link.dataset.division;
   suggestRoles();

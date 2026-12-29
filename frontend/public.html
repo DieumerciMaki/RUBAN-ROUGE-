@@ -118,7 +118,7 @@
           <div class="field-row"><label>Rôle recherché *<input name="player_role" list="role-options" required maxlength="60" placeholder="IGL, Slayer, Sniper…"></label><label>Rang actuel<input name="rank" maxlength="60" placeholder="Ex. Légendaire"></label></div>
           <datalist id="role-options"></datalist>
           <label>WhatsApp ou Discord *<input name="contact" autocapitalize="none" spellcheck="false" required maxlength="120" placeholder="Numéro avec indicatif ou identifiant"></label>
-          <label>Parle-nous de toi<textarea name="message" maxlength="1000" rows="4" placeholder="Expérience, disponibilités, ambitions…"></textarea></label>
+          <label>Parle-nous de toi<textarea name="message" aria-describedby="message-room" maxlength="1000" rows="4" placeholder="Expérience, disponibilités, ambitions…"></textarea><small id="message-room"></small></label>
           <label class="consent"><input type="checkbox" required><span>J’accepte que le staff utilise ces informations uniquement pour traiter ma candidature.</span></label>
           <button class="btn btn-primary submit-btn" type="submit">Envoyer ma candidature <span>↗</span></button>
           <div class="form-status" id="form-status" role="status" aria-live="polite"></div>
