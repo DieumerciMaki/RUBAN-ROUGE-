@@ -316,6 +316,12 @@ class Reports(unittest.TestCase):
         self.assertEqual(self.request("MOBUTU","GET","account-requests",200),[])
         self.assertEqual(len(self.request("MOBUTU","GET","users",200)),2)
 
+    def test_login_type(self):
+        self.request("alpha","POST","admin/player-accounts",201,
+                     {"username":"digits","uid":"2","pseudo":"Digits","password":"123456789"})
+        self.request("","POST","auth/login",401,{"username":"digits","password":123456789})
+        self.request("","POST","auth/login",200,{"username":"digits","password":"123456789"})
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

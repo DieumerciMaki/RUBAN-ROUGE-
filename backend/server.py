@@ -475,6 +475,9 @@ class AppHandler(SimpleHTTPRequestHandler):
                     db.commit()
                     return self.json_response({"id":cur.lastrowid,"created":True,"message":"Candidature transmise au staff Ruban Rouge."},201)
                 if p == ["api","auth","login"]:
+                    # Aucune conversion implicite de nombres ou de valeurs nulles en mot de passe.
+                    if any(not isinstance(data.get(field),str) for field in ("username","password")):
+                        return self.json_response({"error":"Identifiants incorrects"},401)
                     user = db.execute("SELECT * FROM users WHERE username=?",(str(data.get("username","")).strip(),)).fetchone()
                     if not user or not password_ok(str(data.get("password","")),user["password_hash"]):
                         return self.json_response({"error":"Identifiants incorrects"},401)
