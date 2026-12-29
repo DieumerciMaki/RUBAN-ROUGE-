@@ -95,10 +95,12 @@ function renderScoreboard(root, event, state) {
     const summary = [
       (event.is_published ? 'Ruban Rouge' : 'Interne · Ruban Rouge') + ' / ' + event.squad,
       event.date + ' · ' + (event.result_title || event.name),
-      totalKills + ' éliminations · ' + rows.length + ' joueurs',
+      totalKills + (totalKills===1?' élimination':' éliminations') + ' · ' + rows.length + (rows.length===1?' joueur':' joueurs'),
       ...rows.map(r => (r.is_mvp ? '★ MVP ' : '') + r.name + ' · ' +
         [r.kills, r.deaths, r.assists].join('/') + ' K/M/A · ' +
-        (event.division === 'BR' ? r.damage + ' dégâts' : r.objective_score + ' pts objectif'))
+        (event.division === 'BR'
+          ? [r.placement && 'Top ' + r.placement, r.damage + ' dégâts', r.revives + (r.revives===1?' sauvetage':' sauvetages')].filter(Boolean).join(' · ')
+          : r.objective_score + ' pts objectif'))
     ].join('\n');
     try {
       await navigator.clipboard.writeText(summary);
