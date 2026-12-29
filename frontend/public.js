@@ -104,7 +104,9 @@ function renderPeople(tab){
     return;
   }
   if(!people.length){$('#people-grid').innerHTML=`<div class="empty-roster"><div><strong>Roster ${tab.toUpperCase()} en préparation</strong><p>La composition officielle sera publiée ici dès sa validation. Tu peux déjà proposer ton profil au staff.</p><a class="text-link" href="#recrutement">Déposer une candidature ↗</a></div></div>`;return}
-  $('#people-grid').innerHTML=people.map(person=>`<article class="person-card" style="--person-color:${escapeHtml(person.color||'#f02b35')}"><div class="person-avatar">${escapeHtml(initials(person.pseudo))}</div><div class="person-meta"><small>${tab==='staff'?'DIRECTION':escapeHtml(person.squad||'ROSTER '+tab.toUpperCase())}</small><h3>${escapeHtml(person.pseudo)}</h3><p>${escapeHtml(person.role||'Membre')}${person.nat?' · '+escapeHtml(person.nat):''}</p></div></article>`).join('')
+  // Un champ de couleur ne doit pas pouvoir ajouter de propriétés CSS.
+  const accent=value=>/^#[0-9a-f]{6}$/i.test(value)?value:'#f02b35';
+  $('#people-grid').innerHTML=people.map(person=>`<article class="person-card" style="--person-color:${accent(person.color)}"><div class="person-avatar">${escapeHtml(initials(person.pseudo))}</div><div class="person-meta"><small>${tab==='staff'?'DIRECTION':escapeHtml(person.squad||'ROSTER '+tab.toUpperCase())}</small><h3>${escapeHtml(person.pseudo)}</h3><p>${escapeHtml(person.role||'Membre')}${person.nat?' · '+escapeHtml(person.nat):''}</p></div></article>`).join('')
 }
 const tabs=$$('.tabs button');
 function activateRoster(tab){
