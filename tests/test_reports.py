@@ -185,6 +185,12 @@ class Reports(unittest.TestCase):
         for key,value in (("password"," "*10),("password",12345678),("username",None),("uid",None)):
             self.request("alpha","POST","admin/player-accounts",400,{**account,key:value})
 
+    def test_no_admin_scores(self):
+        event=self.request("MOBUTU","POST","events",201,{"name":"Test","date":"2026-12-01"})
+        actor=self.request("MOBUTU","GET","me",200)
+        self.request("MOBUTU","PUT",f"events/{event['id']}/attendance",403,{"result_title":"Test",
+            "records":[{"player_id":actor["player_id"],"status":"present"}]})
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

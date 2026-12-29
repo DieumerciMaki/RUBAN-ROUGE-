@@ -673,7 +673,8 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if len(set(player_ids)) != len(player_ids):
                         return self.json_response({"error":"Chaque joueur ne peut apparaître qu’une fois."},400)
                     placeholders=",".join("?" for _ in player_ids)
-                    valid_players=db.execute(f"SELECT COUNT(*) FROM players WHERE division=? AND squad=? AND id IN ({placeholders})",(event["division"],event["squad"],*player_ids)).fetchone()[0]
+                    # Les comptes techniques sont également exclus du tableau de saisie.
+                    valid_players=db.execute(f"SELECT COUNT(*) FROM players WHERE is_admin=0 AND division=? AND squad=? AND id IN ({placeholders})",(event["division"],event["squad"],*player_ids)).fetchone()[0]
                     if valid_players!=len(set(player_ids)):return self.json_response({"error":"Le rapport contient un joueur d’une autre équipe."},403)
                     fields=("kills","deaths","assists","damage","objective_score","placement","survival_seconds","revives","won","is_mvp")
                     # Toutes les lignes sont vérifiées avant de créer le fichier de capture.
