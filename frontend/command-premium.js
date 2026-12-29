@@ -172,7 +172,56 @@ function renderAttendance(){
   renderAttendanceRows();
 }
 function statInput(field,label,value,disabled){return `<label><span>${label}</span><input data-field="${field}" type="number" min="0" value="${Number(value||0)}" ${disabled?'disabled':''}></label>`}
+// Les brouillons restent dans cet onglet, jamais dans le stockage partagé du navigateur.
+const drafts=new Map();
+let activeSheet='';
+function rememberSheet(){
+  if(!activeSheet)return;
+  const fields=new Map();
+  for(const row of $$('.attendance-card')){
+    const values={};
+    for(const input of $$('[data-field]',row)){
+      if(input.type==='checkbox'?input.checked:input.value!==input.defaultValue &&
+         (input.tagName!=='SELECT'||input.value!=='unknown')){
+        values[input.dataset.field]=input.type==='checkbox'?true:input.value;
+      }
+    }
+    if(Object.keys(values).length)fields.set(row.dataset.player,values);
+  }
+  const title=$('#result-title').value, summary=$('#result-summary').value;
+  const file=$('#result-screenshot').files[0];
+  if(title||summary||file||fields.size)drafts.set(activeSheet,{title,summary,file,fields});
+  else drafts.delete(activeSheet);
+}
+function restoreSheet(){
+  const draft=drafts.get(activeSheet);
+  if(!draft)return;
+  $('#result-title').value=draft.title;
+  $('#result-summary').value=draft.summary;
+  if(draft.file){
+    const transfer=new DataTransfer();
+    transfer.items.add(draft.file);
+    $('#result-screenshot').files=transfer.files;
+    $('#result-screenshot').dispatchEvent(new Event('change'));
+  }
+  // Les joueurs peuvent changer d'ordre entre deux consultations.
+  for(const row of $$('.attendance-card')){
+    const values=draft.fields.get(row.dataset.player);
+    if(!values)continue;
+    for(const input of $$('[data-field]',row)){
+      const value=values[input.dataset.field];
+      if(value===undefined)continue;
+      if(input.type==='checkbox')input.checked=value;
+      else input.value=value;
+    }
+  }
+}
 function renderAttendanceRows(){
+  rememberSheet();
+  activeSheet='';
+  for(const id of drafts.keys()){
+    if(!state.events.some(e=>String(e.id)===id&&!e.report_submitted_at))drafts.delete(id);
+  }
   const eventId=$('#attendance-event').value,event=state.events.find(e=>String(e.id)===String(eventId)),board=$('#attendance-board'),editor=$('#result-editor'),lock=$('#report-lock'),save=$('#save-attendance');
   // Une capture ne doit jamais suivre le capitaine sur une autre opération.
   clearCapture();
@@ -183,6 +232,10 @@ function renderAttendanceRows(){
   if(locked)lock.innerHTML=`<b>${event.is_published?'RAPPORT PUBLIÉ SUR LE SITE OFFICIEL':'RAPPORT INTERNE EN ATTENTE DE MOBUTU'}</b><span>Envoyé par ${esc(event.report_submitted_by_name||'un capitaine')} le ${new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium',timeStyle:'short'}).format(new Date(event.report_submitted_at.replace(' ','T')+'Z'))}. Consultation uniquement : aucun second envoi n’est possible.</span>`;
   const players=activePlayers().filter(p=>p.division===event.division && p.squad===event.squad);
   board.innerHTML=players.length?players.map(p=>{const r=attendanceRecord(eventId,p.id),br=(p.division||'MJ').toUpperCase()==='BR';return `<article class="attendance-card ${locked?'locked':''}" data-player="${p.id}"><header><div><span>${esc(p.squad)}</span><strong>${esc(p.pseudo)}</strong></div><select data-field="status" ${disabled?'disabled':''}><option value="unknown" ${r.status==='unknown'?'selected':''}>NON RENSEIGNÉ</option><option value="present" ${r.status==='present'?'selected':''}>PRÉSENT</option><option value="late" ${r.status==='late'?'selected':''}>RETARD</option><option value="absent" ${r.status==='absent'?'selected':''}>ABSENT</option></select></header><div class="stat-entry">${statInput('kills','KILLS',r.kills,disabled)}${statInput('deaths','MORTS',r.deaths,disabled)}${statInput('assists','ASSISTS',r.assists,disabled)}${br?statInput('damage','DÉGÂTS',r.damage,disabled)+statInput('placement','PLACE',r.placement,disabled)+statInput('survival_seconds','SURVIE (SEC.)',r.survival_seconds,disabled)+statInput('revives','SAUVETAGES',r.revives,disabled):statInput('objective_score','SCORE OBJECTIF',r.objective_score,disabled)}<label class="check-stat"><input data-field="won" type="checkbox" ${r.won?'checked':''} ${disabled?'disabled':''}><span>VICTOIRE</span></label><label class="check-stat"><input data-field="is_mvp" type="checkbox" ${r.is_mvp?'checked':''} ${disabled?'disabled':''}><span>MVP</span></label></div></article>`}).join(''):'<div class="empty">AJOUTE D’ABORD DES JOUEURS À L’EFFECTIF POUR CRÉER CE RAPPORT</div>';
+  if(!disabled){
+    activeSheet=eventId;
+    restoreSheet();
+  }
   enhanceMatch();
 }
 function readScreenshot(file){if(!file)return Promise.resolve('');if(file.size>5*1024*1024)return Promise.reject(new Error('La capture dépasse 5 Mo'));return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Impossible de lire la capture'));reader.readAsDataURL(file)})}
