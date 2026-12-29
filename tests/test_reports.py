@@ -443,6 +443,11 @@ class Reports(unittest.TestCase):
             result=self.request("alpha","GET","players",500)
         self.assertNotIn("private-path",str(result))
 
+    def test_event_text_limits(self):
+        for changes in ({"notes":123},{"notes":"x"*4001},{"name":"x"*161}):
+            self.request("alpha","POST","events",400,{"name":"Cup","date":"2027-02-02",**changes})
+        self.operation(notes="x"*4000,name="x"*160)
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

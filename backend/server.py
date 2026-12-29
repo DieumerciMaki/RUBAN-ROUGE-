@@ -564,6 +564,8 @@ class AppHandler(SimpleHTTPRequestHandler):
                     name = data.get("name")
                     if not isinstance(name,str) or not name.strip():
                         return self.json_response({"error":"Nom d’opération requis."},400)
+                    if len(name.strip())>160 or not isinstance(data.get("notes",""),str) or len(data.get("notes",""))>4000:
+                        return self.json_response({"error":"Nom limité à 160 caractères et notes à 4 000 caractères."},400)
                     # L’ordre lexical de l’agenda repose sur un format uniforme.
                     stamp = f"{data.get('date')} {data.get('time','20:00')}"
                     try:
