@@ -32,15 +32,26 @@ $$('.reveal').forEach(element=>revealObserver.observe(element));
 let publicData={people:[],events:[],results:[]};
 const OFFICIAL_STAFF=[{pseudo:'MOBUTU R><R',role:'ADMIN SUPRÊME',nat:'',color:'#f02b35',is_admin:true}];
 async function loadPublicData(){
+  // Une panne du flux ne doit pas obliger à recharger toute la page.
+  const alert=$('#feed-alert');
+  const retry=$('button',alert);
+  retry.disabled=true;
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),15000);
   try{
-    const response=await fetch('/api/public');
+    const response=await fetch('/api/public',{signal:controller.signal});
     if(!response.ok)throw new Error('Service indisponible');
     publicData=await response.json();
     // Une sélection faite pendant le chargement reste prioritaire.
     renderPeople($('.tabs .active').dataset.tab);renderEvents();renderResults();
+    alert.hidden=true;
   }catch(error){
-    $('#people-grid').innerHTML='<div class="empty-roster"><div><strong>Effectif bientôt disponible</strong><p>Les profils officiels seront publiés après validation par le staff.</p></div></div>';
-    $('#event-list').innerHTML='<div class="event-row"><span>—</span><div><small>CALENDRIER</small><strong>Prochaines activités à venir</strong></div></div>';
+    alert.hidden=false;
+    $('#event-list').textContent='Calendrier indisponible pour le moment.';
+    for(const lane of $('.public-result-empty'))lane.textContent='Résultats indisponibles pour le moment.';
+  }finally{
+    clearTimeout(timer);
+    retry.disabled=false;
   }
 }
 
@@ -152,6 +163,7 @@ $('#recruit-form').addEventListener('submit',async event=>{
   finally{button.disabled=false}
 });
 
+$('#feed-alert button').addEventListener('click',loadPublicData);
 loadPublicData();
 
 async function initThree(){
