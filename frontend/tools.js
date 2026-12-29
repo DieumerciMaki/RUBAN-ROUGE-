@@ -56,7 +56,8 @@ function enhanceRoster() {
   if (!rows.length) return bar.remove();
   const search = toolSearch(bar, 'Pseudo, UID, rôle ou pays');
   const sort = toolSelect(bar, 'Trier les joueurs', {
-    default: 'Ordre initial', name: 'Pseudo A–Z', presence: 'Régularité décroissante'
+    default: 'Ordre initial', name: 'Pseudo A–Z', presence: 'Régularité décroissante',
+    events_played:'Matchs joués', mvps:'Titres MVP'
   });
   const players = new Map(activePlayers().map(p => [p.pseudo, p]));
   const roles = [...new Set([...players.values()].map(p=>p.role).filter(Boolean))].sort();
@@ -86,6 +87,10 @@ function enhanceRoster() {
       const members = rows.filter(row => section.contains(row));
       if (sort.value === 'name') members.sort((a,b) => name(a).localeCompare(name(b), 'fr'));
       if (sort.value === 'presence') members.sort((a,b) => rate(b) - rate(a));
+      if (['events_played','mvps'].includes(sort.value)) {
+        const value = row => Number(players.get(name(row))?.[sort.value] || 0);
+        members.sort((a,b) => value(b)-value(a));
+      }
       members.forEach((row,index) => {
         row.parentElement.append(row);
         $('.roster-num',row).textContent = String(index+1).padStart(2,'0');
