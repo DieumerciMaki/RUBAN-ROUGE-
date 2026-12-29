@@ -5,7 +5,8 @@ function renderRecentForm(root, player, state) {
   const recent = state.attendance
     .filter(row => Number(row.player_id) === Number(player.id) && ['present', 'late'].includes(row.status))
     .map(row => ({...row, event: events.get(Number(row.event_id))}))
-    .filter(row => row.event?.report_submitted_at && row.event.division === player.division)
+    .filter(row => row.event?.report_submitted_at && row.event.division === player.division
+      && (!player.squad || !row.event.squad || row.event.squad === player.squad))
     .sort((a, b) => (a.event.date + a.event.time).localeCompare(b.event.date + b.event.time)
       || a.event.id - b.event.id)
     .slice(-10);
