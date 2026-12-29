@@ -125,6 +125,13 @@ class Reports(unittest.TestCase):
             "uid":"two","password":"test-only-123"})
         self.assertEqual(len(self.request("alpha","GET","players",200)),1)
 
+    def test_protected_role(self):
+        admin=self.request("MOBUTU","GET","me",200)
+        with closing(server.connect()) as db:
+            db.execute("UPDATE users SET access_role='admin' WHERE username='alpha'")
+            db.commit()
+        self.request("alpha","PUT",f"users/{admin['id']}",403,{"access_role":"member"})
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

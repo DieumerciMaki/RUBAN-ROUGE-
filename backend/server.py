@@ -537,8 +537,11 @@ class AppHandler(SimpleHTTPRequestHandler):
                     if not self.require(db,{"admin"}):return
                     role=data.get("access_role"); uid=int(p[2])
                     if role not in ROLES:return self.json_response({"error":"Rôle invalide"},400)
-                    target=db.execute("SELECT access_role FROM users WHERE id=?",(uid,)).fetchone()
+                    target=db.execute("SELECT username,access_role FROM users WHERE id=?",(uid,)).fetchone()
                     if not target:return self.json_response({"error":"Compte introuvable"},404)
+                    # Seul MOBUTU peut modifier les droits des autres administrateurs.
+                    if not is_supreme(user) and ("admin" in (role,target["access_role"]) or target["username"].upper()=="MOBUTU"):
+                        return self.json_response({"error":"Gestion réservée à MOBUTU."},403)
                     if uid==user["id"] and role!="admin":return self.json_response({"error":"Vous ne pouvez pas retirer votre propre accès admin"},400)
                     db.execute("UPDATE users SET access_role=? WHERE id=?",(role,uid));audit(db,user,"account.role_changed","account",uid,role);db.commit(); return self.json_response({"id":uid,"access_role":role})
                 if len(p)==3 and p[1]=="warnings":
