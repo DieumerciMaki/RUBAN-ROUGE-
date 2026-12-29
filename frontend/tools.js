@@ -329,6 +329,15 @@ function enhanceMatch() {
     return true;
   });
   mode.onchange = refilter;
+  const resetView = document.createElement('button');
+  resetView.textContent = 'Afficher tout';
+  resetView.onclick = () => {
+    search.value = '';
+    mode.value = 'all';
+    refilter();
+    search.focus();
+  };
+  bar.append(resetView);
   const totals = document.createElement('output');
   const progress = document.createElement('progress');
   progress.max = cards.length;
