@@ -166,3 +166,15 @@ test('draft text stays scoped to a single operation', async t => {
   await sheet(p,1);
   assert.equal(await p.inputValue('#result-title'),'Finale');
 });
+
+test('returning to a sheet restores late attendance and stats', async t => {
+  const p = await portal(t);
+  await view(p,'attendance');
+  await sheet(p,1);
+  await p.selectOption('[data-field=status]','late');
+  await p.fill('[data-field=kills]','15');
+  await view(p,'operations');
+  await view(p,'attendance');
+  assert.equal(await p.inputValue('[data-field=status]'),'late');
+  assert.equal(await p.inputValue('[data-field=kills]'),'15');
+});
