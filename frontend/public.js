@@ -97,6 +97,11 @@ const squadFilter=$('#squad-filter');
 squadFilter.onchange=()=>renderPeople($('.tabs .active').dataset.tab);
 const rosterOrder=$('#roster-order');
 rosterOrder.onchange=squadFilter.onchange;
+$('#roster-reset').onclick=()=>{
+  rosterOrder.value='';squadFilter.value='';search.value='';
+  renderPeople($('.tabs .active').dataset.tab);
+  search.focus();
+};
 function renderPeople(tab){
   const roster=tab==='staff'?OFFICIAL_STAFF:publicData.people.filter(person=>category(person)===tab);
   const query=searchable(search.value.trim());
@@ -117,7 +122,7 @@ function renderPeople(tab){
   const sortKey=rosterOrder.value;
   if(sortKey)people.sort((a,b)=>String(a[sortKey]||'').localeCompare(b[sortKey]||'','fr',{numeric:true}));
   $('.roster-search output').textContent=people.length+' sur '+roster.length+' profil'+(roster.length>1?'s':'');
-  if(!people.length&&query){
+  if(!people.length&&roster.length){
     $('#people-grid').textContent='Aucun joueur trouvé. Essaie un autre pseudo, pays ou rôle.';
     return;
   }
