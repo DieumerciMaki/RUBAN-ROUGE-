@@ -194,6 +194,12 @@ function downloadOperations(events, minutes) {
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 
+function nextFixtures(events, now = Date.now()) {
+  // Le titre ou la date peuvent avoir été modifiés après l’envoi du rapport.
+  const start = e => new Date(e.date+'T'+e.time).getTime();
+  return events.filter(e=>!e.report_submitted_at && start(e)>=now).sort((a,b)=>start(a)-start(b)||a.id-b.id);
+}
+
 function enhanceOperations() {
   const board = $('#ops-board'), bar = toolBar(board);
   const rows = $$('.operation-result', board);
@@ -204,7 +210,7 @@ function enhanceOperations() {
   const reminder = toolSelect(bar,'Rappel calendrier', {
     0:'Sans rappel', 15:'Rappel · 15 min', 30:'Rappel · 30 min', 60:'Rappel · 1 h'
   });
-  reminder.hidden = !state.events.some(e => new Date(e.date + 'T' + e.time) >= Date.now());
+  reminder.hidden = !nextFixtures(state.events).length;
   for (const row of rows) {
     const event = eventOf(row);
     const actions = document.createElement('div');
@@ -212,7 +218,7 @@ function enhanceOperations() {
     actions.className = 'rr-op-links';
     row.append(actions);
     if (/^\d{4}-\d{2}-\d{2}$/.test(event.date) && /^\d{2}:\d{2}$/.test(event.time)
-        && new Date(event.date + 'T' + event.time) >= new Date()) {
+        && nextFixtures([event]).length) {
       const calendar = document.createElement('button');
       calendar.className = 'rr-tool';
       calendar.textContent = 'Ajouter à mon calendrier (.ics)';
@@ -245,7 +251,7 @@ function enhanceOperations() {
   const starts = row => new Date(eventOf(row).date + 'T' + eventOf(row).time);
   const exportPlan = document.createElement('button');
   bar.append(exportPlan);
-  const upcoming = () => rows.filter(row => !row.hidden && starts(row) >= Date.now()).map(eventOf);
+  const upcoming = () => nextFixtures(rows.filter(row => !row.hidden).map(eventOf));
   exportPlan.onclick = () => {
     const events = upcoming();
     if (events.length) downloadOperations(events, reminder.value);
