@@ -19,7 +19,7 @@ function previewDeposit(){
 }
 plan.addEventListener('submit',event=>event.preventDefault());
 plan.addEventListener('input',previewDeposit);
-plan.addEventListener('reset',()=>queueMicrotask(previewDeposit));
+plan.addEventListener('reset',()=>setTimeout(previewDeposit,0));
 document.getElementById('year').textContent=new Date().getFullYear();
 
 const menuButton=$('.menu-toggle');
@@ -255,14 +255,14 @@ function suggestRoles(){
   $('#role-options').replaceChildren(...roles.map(role=>new Option(role,role)));
 }
 division.addEventListener('change',suggestRoles);
-$('#recruit-form').addEventListener('reset',()=>queueMicrotask(suggestRoles));
+$('#recruit-form').addEventListener('reset',()=>setTimeout(suggestRoles,0));
 const message=$('#recruit-form textarea[name="message"]');
 function showSpace(){
   const remaining=message.maxLength-message.value.length;
   $('#message-room').textContent=remaining+' / '+message.maxLength+' caractères restants';
 }
 message.addEventListener('input',showSpace);
-message.form.addEventListener('reset',()=>queueMicrotask(showSpace));
+message.form.addEventListener('reset',()=>setTimeout(showSpace,0));
 showSpace();
 $$('[data-division]').forEach(link=>link.addEventListener('click',()=>{
   division.value=link.dataset.division;
