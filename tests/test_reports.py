@@ -407,6 +407,12 @@ class Reports(unittest.TestCase):
         self.assertEqual(self.request("alpha","GET","bootstrap",200)["attendance"],[])
         self.submit(path)
 
+    def test_identity_on_restart(self):
+        self.request("MOBUTU","PUT","settings",200,{"team_name":"Rouge","region":"KIN"})
+        server.init_database()
+        config=self.request("","GET","public",200)["settings"]
+        self.assertEqual((config["team_name"],config["region"]),("Rouge","KIN"))
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

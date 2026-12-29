@@ -182,7 +182,8 @@ def init_database():
         if "approved" not in user_columns:
             db.execute("ALTER TABLE users ADD COLUMN approved INTEGER NOT NULL DEFAULT 0 CHECK(approved IN (0,1))")
         db.execute("INSERT OR IGNORE INTO settings VALUES (1,'RUBAN ROUGE','R><R','Afrique','Call of Duty: Mobile')")
-        db.execute("UPDATE settings SET team_name='RUBAN ROUGE',tag='R><R' WHERE id=1")
+        # Les valeurs par défaut ne concernent que la création de la base.
+        db.execute("UPDATE settings SET tag='R><R' WHERE id=1 AND tag!='R><R'")
         if not db.execute("SELECT 1 FROM users LIMIT 1").fetchone():
             while True:
                 password = getpass("Créer le mot de passe de MOBUTU (12 caractères minimum) : ")
