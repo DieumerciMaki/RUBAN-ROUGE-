@@ -349,6 +349,12 @@ class Reports(unittest.TestCase):
         self.assertFalse(list(server.UPLOAD_DIR.iterdir()))
         self.submit(path)
 
+    def test_public_roster(self):
+        self.submit(self.operation(),kills=17)
+        roster=self.request("","GET","public",200)["people"]
+        self.assertEqual([p["pseudo"] for p in roster],["TA"])
+        self.assertEqual(set(roster[0]),{"pseudo","role","color","nat","division","squad"})
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()
