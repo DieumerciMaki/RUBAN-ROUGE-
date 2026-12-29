@@ -137,6 +137,10 @@ class Reports(unittest.TestCase):
         self.request("MOBUTU","PUT",f"users/{user['id']}",200,{"access_role":"member"})
         self.request("alpha","GET","me",401)
 
+    def test_payload_shape(self):
+        data=self.request("alpha","POST","events",400,["Match"])
+        self.assertEqual(data["error"],"Objet JSON attendu.")
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

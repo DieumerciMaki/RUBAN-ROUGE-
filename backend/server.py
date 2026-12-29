@@ -287,7 +287,14 @@ class AppHandler(SimpleHTTPRequestHandler):
 
     def read_json(self):
         length = int(self.headers.get("Content-Length", "0"))
-        return json.loads(self.rfile.read(length).decode()) if length else {}
+        # Les commandes REST utilisent exclusivement des objets JSON.
+        try:
+            data = json.loads(self.rfile.read(length).decode()) if length else {}
+        except ValueError:
+            raise ValueError("JSON invalide.") from None
+        if not isinstance(data,dict):
+            raise ValueError("Objet JSON attendu.")
+        return data
 
     def parts(self): return [p for p in urlparse(self.path).path.split("/") if p]
 
