@@ -176,7 +176,7 @@ function enhanceOperations() {
   team.hidden = squads.length <= 1;
   const type = toolSelect(bar, 'Format de compétition', {all:'Tous les formats', ...typeLabel});
   const schedule = toolSelect(bar, 'Période', {
-    all:'Toutes les dates', next:'À venir', past:'Passées'
+    all:'Toutes les dates', next:'À venir', today:'Aujourd’hui', week:'7 prochains jours', past:'Passées'
   });
   // Les horaires saisis par le capitaine sont exprimés en heure locale.
   const starts = row => new Date(eventOf(row).date + 'T' + eventOf(row).time);
@@ -197,6 +197,12 @@ function enhanceOperations() {
     if (team.value !== 'all' && team.value !== event.squad) return false;
     if (type.value !== 'all' && type.value !== event.type) return false;
     if (schedule.value === 'past' && starts(row) >= Date.now()) return false;
+    if (schedule.value === 'today' && starts(row).toDateString() !== new Date().toDateString()) return false;
+    if (schedule.value === 'week') {
+      const end = new Date();
+      end.setDate(end.getDate()+7);
+      if (starts(row) < Date.now() || starts(row) >= end) return false;
+    }
     if (filter.value === 'open') return !event.report_submitted_at;
     if (filter.value === 'sent') return event.report_submitted_at && !event.is_published;
     if (filter.value === 'public') return event.is_published;
@@ -204,7 +210,7 @@ function enhanceOperations() {
   });
   filter.onchange = team.onchange = type.onchange = update;
   schedule.onchange = () => {
-    const ordered = schedule.value === 'next' ? rows.slice().reverse() : rows;
+    const ordered = ['next','today','week'].includes(schedule.value) ? rows.slice().reverse() : rows;
     board.append(...ordered);
     update();
   };
