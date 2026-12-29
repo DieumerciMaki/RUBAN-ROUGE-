@@ -419,6 +419,12 @@ class Reports(unittest.TestCase):
         data=self.request("MOBUTU","PUT","settings",200,{"region":"Kin"})
         self.assertEqual((data["team_name"],data["region"]),("Test","Kin"))
 
+    def test_invalid_pseudo(self):
+        for value in ([],123,{"name":"Test"},None):
+            self.request("alpha","POST","players",400,{"pseudo":value,"uid":"two"})
+        player=self.request("alpha","POST","players",201,{"pseudo":" Test R><R R><R ","uid":"two"})
+        self.assertEqual(player["pseudo"],"Test R><R")
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

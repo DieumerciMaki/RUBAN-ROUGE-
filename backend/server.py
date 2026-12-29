@@ -43,7 +43,9 @@ def valid_squad(division,squad):
 
 
 def canonical_pseudo(value):
-    base = " ".join(str(value or "").strip().split())
+    if not isinstance(value,str):
+        raise ValueError("Pseudo requis")
+    base = " ".join(value.split())
     while base.upper().endswith(PSEUDO_SUFFIX.upper()):
         base = base[:-len(PSEUDO_SUFFIX)].rstrip()
     if not base:
