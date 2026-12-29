@@ -89,6 +89,10 @@ class Reports(unittest.TestCase):
         player = self.request("alpha","PUT",f"players/{self.player}",200,{"pseudo":"Bravo"})
         self.assertEqual(self.request("alpha","GET","me",200)["display_name"],player["pseudo"])
 
+    def test_null_applicant(self):
+        self.request("","POST","public/applications",400,{"pseudo":None,"country":"CD",
+            "division":"BR","player_role":"Flex","contact":"Discord"})
+
     def test_delete_only_unlocked(self):
         self.request("alpha", "DELETE", self.operation(), 200)
         path = self.operation()

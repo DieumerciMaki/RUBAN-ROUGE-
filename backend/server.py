@@ -417,7 +417,9 @@ class AppHandler(SimpleHTTPRequestHandler):
             with closing(connect()) as db:
                 if p == ["api","public","applications"]:
                     def clean(field, limit=500):
-                        return " ".join(str(data.get(field, "")).strip().split())[:limit]
+                        # Un champ absent ou null ne peut pas devenir le texte « None ».
+                        value = data.get(field,"")
+                        return " ".join(value.split())[:limit] if isinstance(value,str) else ""
                     pseudo, country, division = clean("pseudo", 40), clean("country", 60), clean("division", 10).upper()
                     player_role, contact = clean("player_role", 60), clean("contact", 120)
                     if not all((pseudo,country,player_role,contact)) or division not in {"BR","MP","STAFF"}:
