@@ -104,6 +104,8 @@ function renderAttendance(){const select=$('#attendance-event'),selected=select.
 function statInput(field,label,value,disabled){return `<label><span>${label}</span><input data-field="${field}" type="number" min="0" value="${Number(value||0)}" ${disabled?'disabled':''}></label>`}
 function renderAttendanceRows(){
   const eventId=$('#attendance-event').value,event=state.events.find(e=>String(e.id)===String(eventId)),board=$('#attendance-board'),editor=$('#result-editor'),lock=$('#report-lock'),save=$('#save-attendance');
+  // Une capture ne doit jamais suivre le capitaine sur une autre opération.
+  clearCapture();
   if(!event){board.innerHTML='<div class="empty">SÉLECTIONNE UNE OPÉRATION POUR OUVRIR LA FEUILLE DE MATCH</div>';editor.hidden=true;lock.hidden=true;save.disabled=false;save.textContent='ENVOYER ET VERROUILLER';enhanceMatch();return}
   const locked=Boolean(event.report_submitted_at),disabled=locked||!canWrite();editor.hidden=false;lock.hidden=!locked;save.disabled=locked;save.textContent=locked?'RAPPORT DÉJÀ VERROUILLÉ':'ENVOYER ET VERROUILLER';
   $('#result-title').value=event.result_title||'';$('#result-summary').value=event.result_summary||'';$('#result-title').disabled=disabled;$('#result-summary').disabled=disabled;$('#result-screenshot').disabled=disabled;
@@ -114,7 +116,24 @@ function renderAttendanceRows(){
   enhanceMatch();
 }
 function readScreenshot(file){if(!file)return Promise.resolve('');if(file.size>5*1024*1024)return Promise.reject(new Error('La capture dépasse 5 Mo'));return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Impossible de lire la capture'));reader.readAsDataURL(file)})}
-$('#result-screenshot').addEventListener('change',event=>{const file=event.target.files[0],preview=$('#result-preview');if(!file){preview.hidden=true;return}if(file.size>5*1024*1024){event.target.value='';preview.hidden=true;return toast('La capture dépasse 5 Mo',true)}preview.src=URL.createObjectURL(file);preview.hidden=false});
+function clearCapture(){
+  const preview=$('#result-preview');
+  if(preview.src.startsWith('blob:')) URL.revokeObjectURL(preview.src);
+  preview.removeAttribute('src');
+  preview.hidden=true;
+  $('#result-screenshot').value='';
+}
+$('#result-screenshot').addEventListener('change',event=>{
+  const file=event.target.files[0], preview=$('#result-preview');
+  if(!file)return clearCapture();
+  if(file.size>5*1024*1024 || !['image/png','image/jpeg','image/webp'].includes(file.type)){
+    clearCapture();
+    return toast('Choisis une capture PNG, JPG ou WebP de 5 Mo maximum.',true);
+  }
+  if(preview.src.startsWith('blob:')) URL.revokeObjectURL(preview.src);
+  preview.src=URL.createObjectURL(file);
+  preview.hidden=false;
+});
 $('#attendance-event').addEventListener('change',renderAttendanceRows);$('#save-attendance').addEventListener('click',async()=>{const eventId=$('#attendance-event').value,event=state.events.find(e=>String(e.id)===String(eventId));if(!event)return toast('Sélectionne une opération',true);if(event.report_submitted_at)return toast('Ce rapport est déjà verrouillé',true);const records=$$('.attendance-card').map(row=>{const record={player_id:Number(row.dataset.player)};$$('[data-field]',row).forEach(input=>record[input.dataset.field]=input.type==='checkbox'?(input.checked?1:0):input.tagName==='SELECT'?input.value:Number(input.value||0));return record});if(!records.length)return toast('Aucun joueur dans l’effectif',true);const result_title=$('#result-title').value.trim();if(!result_title)return toast('Ajoute un titre au résultat',true);if(!confirm('Envoyer ce rapport interne ? Il sera verrouillé définitivement pour éviter les doubles envois.'))return;try{const screenshot_data=await readScreenshot($('#result-screenshot').files[0]);await api(`/events/${eventId}/attendance`,{method:'PUT',body:JSON.stringify({records,result_title,result_summary:$('#result-summary').value.trim(),screenshot_data})});await refresh();toast('Rapport envoyé en interne et verrouillé — en attente de MOBUTU')}catch(e){toast(e.message,true)}});
 
 let recruitFilter='all';function renderRecruitment(){if(state.user?.access_role!=='admin')return;const list=state.recruits.filter(r=>recruitFilter==='all'||r.status===recruitFilter);$('#candidate-board').innerHTML=list.map(r=>`<div class="candidate-row"><span class="tag">${esc(r.division)}</span><div><h3>${esc(r.pseudo)}</h3><p>${esc(r.player_role)} / ${esc(r.country)}${r.rank?' / '+esc(r.rank):''}</p><p>${esc(r.message||'Aucune présentation')}</p></div><div><p>CONTACT WHATSAPP / DISCORD</p><h3>${esc(r.contact)}</h3></div><select data-recruit="${r.id}"><option value="pending" ${r.status==='pending'?'selected':''}>NOUVEAU</option><option value="contacted" ${r.status==='contacted'?'selected':''}>CONTACTÉ</option><option value="accepted" ${r.status==='accepted'?'selected':''}>ACCEPTÉ</option><option value="rejected" ${r.status==='rejected'?'selected':''}>REFUSÉ</option></select></div>`).join('')||'<div class="empty">AUCUNE CANDIDATURE DANS CE FILTRE</div>';$$('[data-recruit]').forEach(select=>select.addEventListener('change',async()=>{try{await api('/recruitment-applications/'+select.dataset.recruit,{method:'PUT',body:JSON.stringify({status:select.value})});await refresh();toast('Candidature mise à jour')}catch(e){toast(e.message,true)}}))}
