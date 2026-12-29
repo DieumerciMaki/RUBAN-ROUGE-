@@ -87,5 +87,11 @@ function enhanceRoster() {
   });
 }
 
-function enhanceOperations() {}
+function enhanceOperations() {
+  const board = $('#ops-board'), bar = toolBar(board);
+  const rows = $('.operation-result', board);
+  if (!rows.length) return bar.remove();
+  const search = toolSearch(bar, 'Rechercher une opération ou une équipe');
+  toolFilter(search, rows);
+}
 function enhanceMatch() {}
