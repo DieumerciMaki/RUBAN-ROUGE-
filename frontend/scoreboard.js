@@ -1,0 +1,101 @@
+function renderScoreboard(root, event, state) {
+  const players = new Map(state.players.map(p => [Number(p.id), p.pseudo]));
+  const rows = state.attendance
+    .filter(r => Number(r.event_id) === Number(event.id) && ['present', 'late'].includes(r.status))
+    .map(r => ({
+      ...r,
+      name: (players.get(Number(r.player_id)) || 'Ancien joueur').replace(/\s+R><R$/i, ''),
+      kd: r.kills / Math.max(1, r.deaths),
+      placement: r.placement || null
+    }));
+  if (!rows.length) return;
+
+  const duration = s => Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's';
+  const columns = [
+    ['name', 'Joueur'], ['kills', 'Kills'], ['deaths', 'Morts'], ['assists', 'Assists'],
+    ['kd', 'K/D', n => n.toFixed(2)],
+    ...(event.division === 'BR'
+      ? [['placement', 'Place'], ['damage', 'Dégâts'], ['revives', 'Sauvetages'], ['survival_seconds', 'Survie', duration]]
+      : [['objective_score', 'Objectif']])
+  ];
+  function add(parent, tag, text, className) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text != null) el.textContent = text;
+    parent.append(el);
+    return el;
+  }
+
+  const board = document.createElement('section');
+  board.className = 'rr-score';
+  root.insertBefore(board, root.querySelector('.event-report-meta'));
+  const bar = add(board, 'div', null, 'rr-score-bar');
+  add(bar, 'h3', 'Classement · ' + event.squad);
+  const copy = add(bar, 'button', 'Copier le résumé');
+  copy.type = 'button';
+  const feedback = add(board, 'div');
+  feedback.setAttribute('role', 'status');
+  const scroll = add(board, 'div', null, 'rr-score-scroll');
+  scroll.tabIndex = 0;
+  const table = add(scroll, 'table');
+  table.setAttribute('aria-label', 'Statistiques individuelles du match');
+  const header = add(add(table, 'thead'), 'tr');
+  const body = add(table, 'tbody');
+  let key, direction;
+  const buttons = columns.map(([field, label]) => {
+    const th = add(header, 'th');
+    th.scope = 'col';
+    const button = add(th, 'button', label);
+    button.type = 'button';
+    button.onclick = () => sort(field);
+    return button;
+  });
+
+  function sort(field) {
+    direction = key === field ? -direction : ['placement', 'name', 'deaths'].includes(field) ? 1 : -1;
+    key = field;
+    buttons.forEach((button, index) => {
+      const th = button.parentElement;
+      if (columns[index][0] === key) th.setAttribute('aria-sort', direction === 1 ? 'ascending' : 'descending');
+      else th.removeAttribute('aria-sort');
+    });
+    rows.sort((a, b) => {
+      if (a[key] == null || b[key] == null) return Number(a[key] == null) - Number(b[key] == null);
+      return direction * (key === 'name' ? a.name.localeCompare(b.name, 'fr') : a[key] - b[key]);
+    });
+    body.replaceChildren();
+    for (const row of rows) {
+      const tr = add(body, 'tr');
+      for (const [field, , format] of columns) {
+        const value = row[field];
+        const cell = add(tr, field === 'name' ? 'th' : 'td', value == null ? '—' : format ? format(value) : value);
+        if (field === 'name' && row.is_mvp) add(cell, 'span', 'MVP');
+      }
+    }
+    feedback.replaceChildren();
+  }
+  sort('kills');
+
+  copy.onclick = async () => {
+    const summary = [
+      (event.is_published ? 'Ruban Rouge' : 'Interne · Ruban Rouge') + ' / ' + event.squad,
+      event.date + ' · ' + (event.result_title || event.name),
+      rows.reduce((sum, r) => sum + Number(r.kills), 0) + ' éliminations · ' + rows.length + ' joueurs',
+      ...rows.map(r => (r.is_mvp ? '★ MVP ' : '') + r.name + ' · ' +
+        [r.kills, r.deaths, r.assists].join('/') + ' K/M/A · ' +
+        (event.division === 'BR' ? r.damage + ' dégâts' : r.objective_score + ' pts objectif'))
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(summary);
+      feedback.textContent = 'Résumé copié.';
+    } catch {
+      feedback.textContent = 'Copie manuelle du résumé';
+      const text = add(feedback, 'textarea');
+      text.setAttribute('aria-label', 'Résumé du match');
+      text.readOnly = true;
+      text.value = summary;
+      text.focus();
+      text.select();
+    }
+  };
+}
