@@ -72,6 +72,17 @@ function renderScoreboard(root, event, state) {
   const scroll = add(board, 'div', null, 'rr-score-scroll');
   scroll.tabIndex = 0;
   const table = add(scroll, 'table');
+  const toggle = add(bar, 'button', '');
+  toggle.type = 'button';
+  let compact = matchMedia('(max-width: 600px)').matches;
+  function setDensity(){
+    table.classList.toggle('rr-score-compact',compact);
+    toggle.textContent = compact ? 'Toutes les statistiques' : 'Vue compacte';
+    // Un tri actif doit rester visible lorsque sa colonne est masquée.
+    if (compact && key && !['name','kills','deaths','assists'].includes(key)) sort('kills');
+    scroll.scrollLeft = 0;
+  }
+  toggle.onclick = () => { compact = !compact; setDensity(); };
   table.setAttribute('aria-label', 'Statistiques individuelles du match');
   const header = add(add(table, 'thead'), 'tr');
   const body = add(table, 'tbody');
@@ -137,6 +148,7 @@ function renderScoreboard(root, event, state) {
     feedback.replaceChildren();
   }
   sort('kills');
+  setDensity();
 
   copy.onclick = async () => {
     const summary = scoreboardSummary(event, rows, personal ? state.user.player_id : null);

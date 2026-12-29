@@ -16,5 +16,8 @@
 .rr-score tbody tr:hover > * { background: #21171b }
 .rr-score th span { color: #ffd178; margin-left: 6px; font-size: 9px }
 .rr-score .rr-score-me > * { background: #30181f }
+.rr-score-compact tr > :nth-child(n+5){display:none}
+.rr-score-compact tr > * {padding-inline:4px}
+.rr-score-compact thead button {padding-inline:4px}
 .rr-score .rr-score-me th { box-shadow: inset 3px 0 #ff4759 }
 .rr-score th .rr-score-you { color: #ffadb4; font-weight: 700; text-transform: uppercase }
