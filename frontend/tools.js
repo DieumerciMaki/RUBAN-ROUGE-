@@ -110,6 +110,29 @@ function enhanceRoster() {
     return experience.value === 'all' || (Number(p?.events_played || 0)>0) === (experience.value === 'played');
   });
   role.onchange=experience.onchange=refreshRoster;
+  const copy = document.createElement('button');
+  copy.textContent = 'Copier la sélection';
+  copy.onclick = async () => {
+    // Aucun UID, contact ou identifiant de connexion dans le message.
+    const lines = $$('.roster-row:not([hidden])',board).map(row=>{
+      const p = players.get(name(row));
+      return [p?.squad,name(row),p?.role].filter(Boolean).join(' · ');
+    });
+    if (!lines.length) return toast('Aucun joueur à copier',true);
+    const summary = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(summary);
+      toast('Effectif copié');
+    } catch {
+      const manual = bar.querySelector('textarea') || document.createElement('textarea');
+      manual.readOnly = true;
+      manual.setAttribute('aria-label','Effectif à copier');
+      manual.value = summary;
+      bar.append(manual);
+      manual.select();
+    }
+  };
+  bar.append(copy);
 }
 
 function foldCalendarLine(line) {
