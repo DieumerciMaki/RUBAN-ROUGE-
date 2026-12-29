@@ -17,7 +17,7 @@ function scoreboardSummary(event, rows, personalId) {
   ].join('\n');
 }
 
-function renderScoreboard(root, event, state) {
+function scoreboardRows(event, state) {
   const players = new Map(state.players.map(p => [Number(p.id), p.pseudo]));
   const rows = state.attendance
     .filter(r => Number(r.event_id) === Number(event.id) && ['present', 'late'].includes(r.status))
@@ -27,11 +27,16 @@ function renderScoreboard(root, event, state) {
       kd: r.kills / Math.max(1, r.deaths),
       placement: r.placement || null
     }));
-  if (!rows.length) return;
   // Sans élimination collective, aucune part ne peut être calculée.
   const totalKills = rows.reduce((sum, row) => sum + Number(row.kills), 0);
-  const percent = new Intl.NumberFormat('fr-FR', {style: 'percent', maximumFractionDigits: 1});
   for (const row of rows) row.share = totalKills ? row.kills / totalKills : null;
+  return rows;
+}
+
+function renderScoreboard(root, event, state) {
+  const rows = scoreboardRows(event,state);
+  if (!rows.length) return;
+  const percent = new Intl.NumberFormat('fr-FR', {style: 'percent', maximumFractionDigits: 1});
 
   const duration = s => Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's';
   const columns = [
